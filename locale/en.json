@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "SSH Trace",
+    "description": "Review SSH operations by local time and target, compare five overlapping impact/result cards, copy or export the exact filtered records, manage 30/90/180-day retention, and search authorized local history read-only. Real automatic interpretation is disabled until a supported replayable request-log path exists; isolated simulation remains explicit.",
+    "detail": "docs/DETAIL.md"
+  }
+}

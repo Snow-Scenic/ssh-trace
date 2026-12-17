@@ -1,0 +1,16 @@
+# Local dependencies and generated diagnostics
+/node_modules/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Internal development evidence is kept locally, not published with the plugin.
+# Formal README images are the only files allowed from docs/ for release.
+/docs/*
+!/docs/images/
+/docs/images/*
+!/docs/images/01-before.png
+!/docs/images/02-after.png
+!/docs/images/03-ai-off.png
+!/docs/images/04-ai-on.png
