@@ -43,6 +43,7 @@ export const rules = {
   copy:['cp','复制文件或目录','目标可能被覆盖；未识别到递归选项。'],
   copyTree:['cp','递归复制目录','目标目录及其内容可能被创建或覆盖。',true],
   move:['mv','移动或重命名','来源路径可能消失，目标路径可能被覆盖。'],
+  truncate:['truncate','调整文件大小','设置目标文件长度，可能缩短或扩展；原有内容可能被截断，实际结果未确认。'],
   chown:['chown','修改所有者或所属组','可能改变访问权限；影响取决于原所有者与新所有者。'],
   chownTree:['chown','递归修改所有者或所属组','可能影响整棵子树的属主与访问权限。',true],
   transfer:['','文件传输候选','无法单独确认传输方向、完成情况或远端文件变化。'],
@@ -50,7 +51,7 @@ export const rules = {
   sshVersion:['ssh -V','查看 SSH 客户端版本','本地 OpenSSH 客户端查询；不建立连接，不执行远端命令。'],
   sshQuery:['ssh -Q','查询 SSH 客户端支持的算法','本地 OpenSSH 客户端查询；不建立连接，不执行远端命令。'],
   sshConfig:['ssh -G','检查 SSH 客户端生效配置','本地 OpenSSH 客户端查询；只输出配置，不建立连接，不执行远端命令。'],
-  other:['','可见操作','只保留静态分类。具体命令、参数和执行结果无法从这条记录还原。'],
+  other:['','可见操作（未细分）','已记录该远端步骤；命令语义未进入专门规则，影响以核对脱敏命令与回执为准。'],
 }
 
 const serviceRules = {
@@ -85,6 +86,7 @@ function ruleFor(text) {
     case 'touch': return 'touch'
     case 'cp': return m.recursive?'copyTree':'copy'
     case 'mv': return 'move'
+    case 'truncate': return 'truncate'
     case 'chown': return m.recursive?'chownTree':'chown'
     default: return 'other'
   }

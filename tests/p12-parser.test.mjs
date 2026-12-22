@@ -53,6 +53,31 @@ test('P12 quote/backslash/static context: equivalent names normalize, dynamic/co
   const multi=A("mkdir aa 'dir with space' bb");assert.equal(multi.targets.length,3);assert.equal(new Set(multi.targets.map(x=>x.key)).size,3)
 })
 
+test('P12 truncate and redirected steps: only fully known single-command semantics are pinned', () => {
+  const ctx = {workspaceId:'c:/demo',cwd:'/home/demo/workspace'}
+  for (const [line, purpose, noCreate, byReference] of [
+    ['truncate -s 8 note.txt', 'truncate_file_contents', false, false],
+    ['truncate --size=0 note.txt', 'truncate_file_contents', false, false],
+    ['truncate -s +5 note.txt', 'truncate_file_contents', false, false],
+    ['truncate -s 2K note.txt', 'truncate_file_contents', false, false],
+    ['truncate -r reference.bin note.txt', 'truncate_file_contents', false, true],
+    ['truncate -c -s 0 note.txt', 'truncate_file_contents', true, false],
+  ]) {
+    const s = A(line, ctx)
+    assert.equal(s.supported, true, line); assert.equal(s.cmd, 'truncate', line); assert.equal(s.purpose, purpose, line)
+    assert.deepEqual(s.scopes, ['target_file_contents'], line); assert.equal(s.readOnly, false, line)
+    assert.deepEqual(s.targets.map(x => x.key), ['c:/demo:/home/demo/workspace/note.txt'], line)
+    assert.equal(s.byReference, byReference, line); assert.equal(s.noCreate, noCreate, line)
+    assert.ok(s.risks.includes('may_truncate_existing_contents'), line)
+  }
+  for (const line of ['truncate note.txt', 'truncate -s invalid note.txt', 'truncate -s 8 -r ref note.txt', 'truncate -s "$SIZE" note.txt', 'truncate -s 8']) {
+    assert.equal(A(line, ctx).supported, false, line)
+  }
+  for (const line of ['truncate -s 0 note.txt > log.txt', 'cat note.txt > log.txt', 'chmod 644 note.txt > log.txt']) {
+    const s = A(line, ctx); assert.equal(s.supported, false, line); assert.equal(s.redirected, true, line); assert.equal(s.contextUnknown, true, line); assert.equal(s.targets, undefined, line)
+  }
+})
+
 test('P12 systemctl: consume host values, expose only controlled action, never leak marker or attribute override host', () => {
   for(const line of ['systemctl -H demo-host status nginx','systemctl --host=demo-host status nginx','systemctl --host demo-host status nginx']){
     const s=A(line);assert.equal(s.serviceAction,'status',line);assert.equal(s.contextUnknown,true);assert.equal(s.purpose,null);assert.equal(s.targets.length,0);assert.equal(JSON.stringify(s).includes('demo-host'),false)

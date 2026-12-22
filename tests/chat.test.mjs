@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {query,autoContext} from '../adapters/chat.mjs'
-import {candidates,verify,requestFor,findingLines,hasReviewValue,relationLine,relations} from '../adapters/advice.mjs'
+import {candidates,verify,requestFor,findingLines,findings,relationLine,relations,MAX_OVERALL_REVIEWS} from '../adapters/advice.mjs'
 import {observe} from '../adapters/facts.mjs'
 
 const tool = {
@@ -109,41 +109,88 @@ test('Only an explicit exit code or failure flag indicates tool failure, never a
   assert.equal(autoContext({message:'omitted'}),undefined)
 })
 
-test('Claude suggestions are bounded, scoped to exact refs, and never use free text',()=>{
+test('Claude suggestions require exactly one bounded finding per step and never use free text',()=>{
   const rows=[{action:'modify',rule:'writableTree',conditional:false,failed:false,destination:'PRIVATE'},
     {action:'delete',rule:'rmdir',conditional:true,failed:false}]
   const batch=candidates(rows)
-  assert.doesNotMatch(JSON.stringify(requestFor(batch)),/PRIVATE/)
+  const request=requestFor(batch)
+  assert.equal(request.maxTokens,1200)
+  assert.match(request.system,/every ref 1\.\.N/)
+  assert.doesNotMatch(JSON.stringify(request),/PRIVATE/)
   assert.equal(candidates(Array(50).fill(rows[1])).length,12)
-  assert.equal(candidates([{rule:'pwd',action:'query'}]).length,0)
-  assert.deepEqual(candidates([{action:'query',rule:'pwd',conditional:false,failed:true}])[0].options,['call_failed'])
+  assert.deepEqual(candidates([{rule:'pwd',action:'query'}])[0].options,['pwd_show'])
+  assert.deepEqual(candidates([{action:'query',rule:'pwd',conditional:false,failed:true}])[0].options,['pwd_show','call_failed'])
   assert.deepEqual(candidates([{action:'delete',rule:'rmdir',conditional:true,failed:true}])[0].options,['rmdir_empty','conditional_step','call_failed'])
   assert.deepEqual(candidates([{action:'system',rule:'serviceStop',conditional:false,failed:false}])[0].options,['service_stop'])
   assert.deepEqual(candidates([{action:'system',rule:'symbolicTree',conditional:false,failed:false}])[0].options,['chmod_symbolic'])
   assert.deepEqual(candidates([{action:'modify',rule:'copyTree',conditional:false,failed:false}])[0].options,['copy_tree'])
-  for(const text of ['PRIVATE','[[2,"rmdir_empty"]] PRIVATE','[[2,"access"]]','[[0,"rmdir_empty"]]','[[3,"conditional_step"]]','[[1,"rmdir_empty"]]','[[2,"rmdir_empty"],[2,"conditional_step"]]','[[1,"chmod_write_tree","PRIVATE"]]','[[2,"__proto__"]]','x[[2,"rmdir_empty"]]']){
-    assert.equal(verify(batch,{isAnswered:true,text}),undefined)
+  const full='[[1,"chmod_write_tree"],[2,"rmdir_empty"]]'
+  for(const text of ['','[]','PRIVATE',full+' PRIVATE','[[2,"access"]]','[[0,"rmdir_empty"]]',
+    '[[3,"conditional_step"]]','[[1,"rmdir_empty"]]','[[2,"conditional_step"]]','[[1,"chmod_write_tree"]]',
+    '[[2,"rmdir_empty"],[2,"conditional_step"]]','[[1,"chmod_write_tree"],[1,"chmod_write_tree"]]',
+    '[[1,"chmod_write_tree","PRIVATE"],[2,"rmdir_empty"]]','[[1,"__proto__"],[2,"rmdir_empty"]]',
+    'x'+full,'[[1,"chmod_write_tree"],[2,"conditional_step"]]'.replace('"conditional_step"','"access"')]) {
+    assert.equal(verify(batch,{isAnswered:true,text}),undefined,text)
   }
-  const v=verify(batch,{isAnswered:true,text:'[[2,"rmdir_empty"]]'})
-  assert.equal(v.has(rows[0]),false)
+  const v=verify(batch,{isAnswered:true,text:full})
+  assert.equal(v.size,2)
+  assert.equal(v.get(rows[0]).label,'递归授予写权限')
   assert.match(v.get(rows[1]).verify,/目录是否为空/)
   assert.match(findingLines(v.get(rows[1])).join('\n'),/用途：.*\n范围：.*\n风险：.*\n核查：/)
-  assert.equal(verify(batch,{isAnswered:true,text:'[[2,"conditional_step"]]'}).get(rows[1]).label,'条件执行')
-  assert.equal(verify(batch,{isAnswered:true,text:'[]'}).size,0)
-  for(const text of ['```json\n[[2,"rmdir_empty"]]\n```','<think>compare rows</think>\n[[2,"rmdir_empty"]]','Result:\n```json\n[[2,"rmdir_empty"]]\n```','[2,"rmdir_empty"]','{"selections":[[2,"rmdir_empty"]]}','[{"ref":2,"option":"rmdir_empty"}]','[[2,"移除空目录"]]']){
-    assert.equal(verify(batch,{isAnswered:true,text}).get(rows[1]).label,'移除空目录')
+  assert.equal(verify(batch,{isAnswered:true,text:'[[2,"conditional_step"],[1,"chmod_write_tree"]]'}).get(rows[1]).label,'条件执行')
+  for(const text of ['```json\n'+full+'\n```','<think>compare rows</think>\n'+full,'Result:\n```json\n'+full+'\n```',
+    '{"selections":'+full+'}','{"1":"chmod_write_tree","2":"rmdir_empty"}',
+    '[[1,"递归授予写权限"],[2,"移除空目录"]]']){
+    assert.deepEqual([...verify(batch,{isAnswered:true,text})].map(([,f])=>f.label),['递归授予写权限','移除空目录'],text)
   }
-  assert.equal(verify(batch,{isAnswered:true,text:'x[[2,"rmdir_empty"]]'}),undefined)
+  const records=verify(batch,{isAnswered:true,text:'[{"ref":1,"option":"chmod_write_tree"},{"ref":2,"option":"rmdir_empty"}]'})
+  assert.equal(records.get(rows[1]).label,'移除空目录')
 })
 
-test('AI advice adds bounded overall conclusions, prioritizes verification gaps and skips create-only calls',()=>{
+test('Every recorded remote step gets a finding: unmodeled commands use action fallbacks and truncate has dedicated semantics',()=>{
+  const event = command => ({...tool, tool_input:{command}, tool_response:{stdout:'ok'}})
+  const cases = [
+    ['grep -n foo file', 'query', 'other', 'generic_query', '查询类命令（未细分）'],
+    ['ln -s target link', 'create', 'other', 'generic_create', '新建类命令（未细分）'],
+    ['tee out.txt', 'modify', 'other', 'generic_modify', '修改类命令（未细分）'],
+    ['unlink old.txt', 'delete', 'other', 'generic_delete', '删除类命令（未细分）'],
+    ['kill 123', 'system', 'other', 'generic_system', '系统变更类命令（未细分）'],
+    ['ros2 topic pub /cmd x', 'device', 'other', 'generic_device', '设备相关命令（未细分）'],
+    ['custom-remote-tool --flag', 'run', 'other', 'generic_run', '运行类命令（未细分）'],
+    ['truncate -s 8 note.txt', 'modify', 'truncate', 'truncate_file', '调整文件大小'],
+  ]
+  for (const [command, action, rule, option, label] of cases) {
+    const observed = observe('codex', event('ssh demo "' + command + '"'))
+    assert.equal(observed.rows.length, 1, command)
+    const [row] = observed.rows
+    assert.equal(row.action, action, command)
+    assert.equal(row.rule, rule, command)
+    const batch = candidates([row])
+    assert.deepEqual(batch[0].options, [option], command)
+    const chosen = verify(batch, {isAnswered:true,text:JSON.stringify([[1,option]])})
+    assert.equal(chosen.get(row).label, label, command)
+    assert.match(findingLines(chosen.get(row)).join('\n'), /用途：.*\n范围：.*\n风险：.*\n核查：/, command)
+    assert.doesNotMatch(JSON.stringify(requestFor(batch)), /demo|note\.txt|old\.txt|custom-remote-tool/, command)
+  }
+  assert.match(findings.truncate_file.risk, /原有内容可能被截断/)
+  assert.match(findings.truncate_file.scope, /no-create/)
+  assert.match(findings.generic_modify.risk, /覆盖、移动或截断/)
+  assert.deepEqual(candidates([{action:'modify',rule:'other',conditional:true,failed:true}])[0].options, ['generic_modify','conditional_step','call_failed'])
+  assert.deepEqual(candidates([{action:'unspecified',rule:'other',conditional:false,failed:false}])[0].options, ['unknown_operation'])
+  assert.match(findings.unknown_operation.purpose, /已记录/)
+  assert.doesNotMatch(findings.generic_modify.label + findings.generic_run.label, /未识别/)
+})
+
+test('AI advice reviews every step including create-only and routine queries, with optional bounded overall conclusions',()=>{
+  assert.equal(MAX_OVERALL_REVIEWS,3)
   const mkdirRows=[{action:'create',rule:'mkdir',conditional:false,failed:false}]
   const mkdirBatch=candidates(mkdirRows)
   assert.equal(mkdirBatch.length,1)
-  assert.equal(hasReviewValue(mkdirBatch),false)
+  assert.deepEqual(mkdirBatch[0].options,['mkdir_create'])
+  assert.equal(verify(mkdirBatch,{isAnswered:true,text:'[[1,"mkdir_create"]]'}).get(mkdirRows[0]).label,'新建目录')
+  assert.equal(verify(mkdirBatch,{isAnswered:true,text:'[[0,"verification_missing"]]'}),undefined)
   const high=[{action:'system',rule:'writableTree',conditional:false,failed:false}]
   const highBatch=candidates(high)
-  assert.equal(hasReviewValue(highBatch),true)
   const payload=JSON.parse(requestFor(highBatch).prompt)
   assert.ok(payload.overallOptions.includes('verification_missing'))
   assert.ok(payload.overallOptions.includes('priority_permission'))
@@ -153,8 +200,10 @@ test('AI advice adds bounded overall conclusions, prioritizes verification gaps 
   assert.equal(ok.relations.length,1)
   assert.match(relationLine(ok.relations[0]),/缺少后续只读核查/)
   assert.equal(ok.get(high[0]).label,'递归授予写权限')
+  assert.equal(verify(highBatch,{isAnswered:true,text:'[[1,"chmod_write_tree"]]'}).relations.length,0)
   assert.equal(verify(highBatch,{isAnswered:true,text:'[[0,"rmdir_empty"]]'}),undefined)
-  assert.equal(verify(highBatch,{isAnswered:true,text:'[[0,"verification_missing"],[0,"verification_missing"]]'}),undefined)
+  assert.equal(verify(highBatch,{isAnswered:true,text:'[[0,"verification_missing"],[0,"verification_missing"],[1,"chmod_write_tree"]]'}),undefined)
+  assert.equal(verify(highBatch,{isAnswered:true,text:'[[0,"verification_missing"]]'}),undefined)
   const multiRows=[
     {action:'create',rule:'parents',conditional:false,failed:false},
     {action:'system',rule:'writableTree',conditional:false,failed:false},
@@ -167,9 +216,18 @@ test('AI advice adds bounded overall conclusions, prioritizes verification gaps 
   assert.ok(options.every(k=>Object.hasOwn(relations,k)))
   const del=multi.find(x=>x.row.rule==='rmdir')
   assert.deepEqual(del.options,['rmdir_empty','conditional_step','call_failed'])
-  assert.equal(verify(multi,{isAnswered:true,text:JSON.stringify([[0,'conditional_chain'],[0,'failed_partial_check'],[0,'priority_delete'],[0,'priority_failed']])}),undefined)
-  const chosen=verify(multi,{isAnswered:true,text:JSON.stringify([[0,'conditional_chain'],[0,'failed_partial_check'],[multi.indexOf(del)+1,'conditional_step']])})
-  assert.equal(chosen.size,1)
-  assert.equal(chosen.relations.length,2)
+  const selected=multi.map((x,i)=>[i+1,x.row.rule==='rmdir'?'conditional_step':x.options[0]])
+  const withoutOverall=verify(multi,{isAnswered:true,text:JSON.stringify(selected)})
+  assert.equal(withoutOverall.size,4)
+  assert.equal(withoutOverall.relations.length,0)
+  assert.equal(withoutOverall.get(del.row).label,'条件执行')
+  assert.equal(withoutOverall.get(multiRows[3]).label,'查看对象属性')
+  const overall=['conditional_chain','failed_partial_check','priority_delete']
+  const chosen=verify(multi,{isAnswered:true,text:JSON.stringify([...selected,...overall.map(k=>[0,k])])})
+  assert.equal(chosen.size,4)
+  assert.equal(chosen.relations.length,3)
   assert.ok(chosen.relations.every(r=>Object.values(relations).includes(r)))
+  assert.equal(verify(multi,{isAnswered:true,text:JSON.stringify([...selected,...overall.map(k=>[0,k]),[0,'priority_failed']])}),undefined)
+  assert.equal(verify(multi,{isAnswered:true,text:JSON.stringify([...selected,...overall.map(k=>[0,k]),[0,'conditional_chain']])}),undefined)
+  assert.equal(verify(multi,{isAnswered:true,text:JSON.stringify(selected.slice(1).concat(overall.map(k=>[0,k]))) }),undefined)
 })

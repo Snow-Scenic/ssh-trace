@@ -93,6 +93,21 @@ test('P1.1 ROS: read/list, publish/service/action, params, bags and descriptor r
   const wr = classifyCommand('ros2 node list 2>/tmp/fake.log'); assert.ok(wr.tags.includes('modify'))
 })
 
+test('systemctl read-only variants and combined sed in-place flags classify conservatively', () => {
+  for (const s of ['systemctl --version', 'systemctl --help', 'systemctl get-default', 'systemctl -q status nginx', 'systemctl -p ActiveState status nginx', 'systemctl --no-pager status nginx', 'systemctl list-units', 'service nginx status', 'service --status-all']) {
+    const c = classifyCommand(s); assert.equal(c.primary, 'query', s); assert.equal(c.tags.includes('system'), false, s)
+  }
+  for (const s of ['systemctl restart nginx', 'systemctl --now disable nginx', 'service nginx restart']) {
+    const c = classifyCommand(s); assert.equal(c.primary, 'system', s); assert.equal(c.internalUnknown, false, s)
+  }
+  for (const s of ['sed -i "s/a/b/" f', 'sed -Ei "s/a/b/" f', 'sed -ni "s/a/b/p" f', 'sed -i.bak "s/a/b/" f', 'sed --in-place=.bak "s/a/b/" f']) {
+    const c = classifyCommand(s); assert.equal(c.primary, 'modify', s); assert.equal(c.internalUnknown, false, s)
+  }
+  for (const s of ['sed "s/a/b/" f', 'sed -e "s/a/b/" f', 'sed -ei "s/a/b/" f', 'sed -e i f']) {
+    const c = classifyCommand(s); assert.equal(c.primary, 'query', s); assert.equal(c.internalUnknown, false, s)
+  }
+})
+
 test('P1.1 redaction: lowercase/mixed, quoting, whitespace, multiline, URI, JSON, headers and private keys are covered before truncation', () => {
   const secrets = ['LOWER_SECRET_7781','MIXED_PASS_9912','QUOTED_SECRET_3321','SPACED_SECRET_5544','JSON_SECRET_6655','URI_PASS_1122','COOKIE_SECRET_2233','TOKEN_SECRET_3344','HEADER_SECRET_4455','KEY_BLOB_SECRET_5566']
   const raw = [

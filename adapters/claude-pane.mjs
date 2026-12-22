@@ -1,4 +1,4 @@
-import { candidates, findingLines, hasReviewValue, relationLine, requestFor, verify } from '../scripts/advice.mjs'
+import { candidates, findingLines, relationLine, requestFor, verify } from '../scripts/advice.mjs'
 import { atom, read, update } from 'claude-code'
 import { categories, isCandidate, isFocusRow, observe, rules, selectRows } from '../scripts/facts.mjs'
 import { projectObservedCommand } from '../lib/policy.js'
@@ -20,6 +20,7 @@ let historyDays = HISTORY_DEFAULT_DAYS, historyConfirm = false, historyNotice = 
 const liveRecords = new Map(), liveRows = new Map()
 
 let enabled = false, confirm = false, pending = false, since = 0, notice = '', reviewVersion = 0, relations = []
+const reviewFindings = new Map()
 
 function resetReview() {
   enabled = confirm = pending = false
@@ -28,6 +29,7 @@ function resetReview() {
   notice = ''
   relations = []
   for (const call of calls) for (const row of call) delete row.finding
+  reviewFindings.clear()
 }
 
 function clear() {
@@ -107,6 +109,105 @@ function matchesSearch(r, q) {
   return [categories[r.action], cmd, title, detail, r.conditional ? '条件执行' : '',
     r.failed ? '调用失败' : '', r.finding?.label || ''].join(' ').toLowerCase().includes(q.toLowerCase())
 }
+async function reviewAuthorized($, version, generation) {
+  return enabled && version === reviewVersion && generation === epoch &&
+    await read($, active) && enabled && version === reviewVersion && generation === epoch
+}
+function rememberFinding(row, finding) {
+  row.finding = finding
+  if (!row.hkey) return
+  let saved = reviewFindings.get(row.hkey)
+  if (!saved) reviewFindings.set(row.hkey, saved = new Map())
+  saved.set(row.seq, finding)
+  const live = liveRows.get(row.hkey)?.find(item => item.seq === row.seq)
+  if (live) live.finding = finding
+}
+function applyReview($, selected) {
+  for (const [row, finding] of selected) rememberFinding(row, finding)
+  for (const relation of selected.relations || []) {
+    if (!relations.some(item => item.label === relation.label)) relations.push(relation)
+  }
+}
+async function recentReviewRows($) {
+  const now = Math.trunc(await $.clock.now())
+  const keys = await $.store.keys()
+  const rows = []
+  for (const meta of rangeHistoryMetas(keys, now, HISTORY_DEFAULT_DAYS)) {
+    let record = liveRecords.get(meta.key)
+    if (!record) {
+      try { record = unpackHistoryRecord(meta, await $.store.get(meta.key)) } catch { record = null }
+    }
+    if (!record?.rows) continue
+    for (const row of record.rows) rows.push({
+      seq: row.seq, action: row.action, rule: row.rule, conditional: row.conditional,
+      failed: record.failed, hkey: meta.key,
+    })
+  }
+  return rows
+}
+function reviewFailure(answer, refused) {
+  if (refused || !answer || (typeof answer === 'object' && 'deny' in answer && !('isAnswered' in answer))) return '请求被宿主拒绝'
+  if (answer.isAnswered !== true) return answer.reason === 'api-error' ? '模型接口返回错误' : answer.reason === 'aborted' ? '超时或中止' : '模型未返回文字'
+  return ''
+}
+async function requestReviewBatch($, batch, version, generation) {
+  if (!await reviewAuthorized($, version, generation)) return { stale: true }
+  let model
+  try { model = String(await $.session.model() || '').trim() } catch { return { failure: '当前会话模型不可用' } }
+  if (!model) return { failure: '当前会话模型不可用' }
+  if (!await reviewAuthorized($, version, generation)) return { stale: true }
+  const request = requestFor(batch)
+  let refused = false, answer = null
+  try {
+    answer = await $.model.complete({
+      model, system: request.system, prompt: request.prompt,
+      maxTokens: request.maxTokens, timeoutMs: request.timeoutMs,
+    })
+  } catch { refused = true }
+  if (!await reviewAuthorized($, version, generation)) return { stale: true }
+  const failure = reviewFailure(answer, refused)
+  const selected = failure ? null : verify(batch, answer)
+  if (!failure && !selected) return { failure: '回复格式不符' }
+  if (!await reviewAuthorized($, version, generation)) return { stale: true }
+  if (!selected) return { failure }
+  applyReview($, selected)
+  return { selected, model }
+}
+async function reviewBatches($, rows, version, generation) {
+  let requests = 0, submitted = 0, chosen = 0, failure = '', offset = 0
+  for (;;) {
+    const batch = candidates(rows, offset)
+    if (!batch.length) break
+    offset += batch.length
+    const result = await requestReviewBatch($, batch, version, generation)
+    if (result.stale) return { stale:true, requests, submitted, chosen, failure }
+    if (result.failure) return { requests, submitted, chosen, failure:result.failure }
+    requests++
+    submitted += batch.length
+    chosen += result.selected.size + (result.selected.relations?.length || 0)
+  }
+  return { requests, submitted, chosen, failure }
+}
+async function reviewRecent($, version, generation) {
+  try {
+    const rows = await recentReviewRows($)
+    if (!await reviewAuthorized($, version, generation)) return
+    const { requests, submitted, chosen, failure, stale } = await reviewBatches($, rows, version, generation)
+    if (stale) return
+    if (failure) notice = requests
+      ? '本次 AI 复核部分不可用（' + failure + '）：最近 ' + HISTORY_DEFAULT_DAYS + ' 天已送审 ' + submitted + ' 步，其余保留本地规则。'
+      : '本次 AI 复核不可用（' + failure + '），保留本地规则。'
+    else if (requests) notice = '已复核最近 ' + HISTORY_DEFAULT_DAYS + ' 天 · 送审 ' + submitted + ' 步（' + requests + ' 批）· 选出 ' + chosen + ' 条语义结论'
+    else if (rows.length) notice = '最近 ' + HISTORY_DEFAULT_DAYS + ' 天暂无需模型复核的保留步骤，继续使用本地规则。'
+  } catch {
+    if (version === reviewVersion && generation === epoch) notice = '本次 AI 复核不可用，保留本地规则。'
+  } finally {
+    if (version === reviewVersion) {
+      pending = false
+      $.ui.invalidate('ui.render')
+    }
+  }
+}
 export function register(on) {
   on('session.start', async ($, e, next) => {
     clear()
@@ -128,43 +229,19 @@ export function register(on) {
     const rows = calls.flat().filter(r => r.id > since && r.reviewable)
     since = serial
     if (e.reason !== 'answer' || e.isAborted) return result
-    const batch = candidates(rows)
-    if (!batch.length || !hasReviewValue(batch)) return result
+    if (!rows.length) return result
     const version = reviewVersion, generation = epoch
-    const authorized = async () => enabled && version === reviewVersion && generation === epoch &&
-      await read($, active) && enabled && version === reviewVersion && generation === epoch
+    pending = true
+    $.ui.invalidate('ui.render')
     try {
-      if (!await authorized()) return result
-      pending = true
-      $.ui.invalidate('ui.render')
-      const request = requestFor(batch)
-      let failure = '', refused = false, answer = null
-      // Literal API shape makes it explicit that no conversation, tools or previous request are included.
-      // One bounded request per turn; refusal, failure, closing or invalid output keeps local rules and never retries.
-      if (!await authorized()) return result
-      try {
-        answer = await $.model.complete({
-          model: request.model, system: request.system, prompt: request.prompt,
-          maxTokens: request.maxTokens, timeoutMs: request.timeoutMs,
-        })
-      } catch { refused = true }
-      if (!await authorized()) return result
-      if (refused || !answer || (typeof answer === 'object' && 'deny' in answer && !('isAnswered' in answer))) {
-        failure = '请求被宿主拒绝'
-      } else if (!answer.isAnswered) {
-        failure = answer.reason === 'api-error' ? '模型接口返回错误' : answer.reason === 'aborted' ? '超时或中止' : '模型未返回文字'
-      }
-      let selected = failure ? null : verify(batch, answer)
-      if (!failure && !selected) failure = '回复格式不符'
-      if (!await authorized()) return result
-      if (!selected) {
-        notice = '本次 AI 复核不可用' + (failure ? '（' + failure + '）' : '') + '，保留本地规则。'
-      }
-      else {
-        const retained = new Set(calls.flat())
-        for (const [row,finding] of selected) if (retained.has(row)) row.finding = finding
-        relations = selected.relations || []
-        notice = '本次送审 ' + batch.length + ' / 新增 ' + rows.length + ' 步 · 选出 ' + (selected.size + relations.length) + ' 条语义结论'
+      const outcome = await reviewBatches($, rows, version, generation)
+      if (outcome.stale) return result
+      if (outcome.failure) {
+        notice = outcome.requests
+          ? '本次 AI 复核部分不可用（' + outcome.failure + '）：新增 ' + rows.length + ' 步中已送审 ' + outcome.submitted + ' 步，其余保留本地规则。'
+          : '本次 AI 复核不可用（' + outcome.failure + '），保留本地规则。'
+      } else {
+        notice = '本次送审 ' + outcome.submitted + ' / 新增 ' + rows.length + ' 步（' + outcome.requests + ' 批）· 选出 ' + outcome.chosen + ' 条语义结论'
       }
     } catch {
       if (version === reviewVersion) notice = '本次 AI 复核不可用，保留本地规则。'
@@ -380,13 +457,14 @@ export function register(on) {
         continue
       }
       const liveFindings = new Map((liveRows.get(meta.key) || []).map(row => [row.seq, row.finding]))
+      const savedFindings = reviewFindings.get(meta.key)
       const displayId = idByKey.get(meta.key) || rangeMetas.length
       pageCalls.push({
         key: meta.key, id: displayId, at: meta.at, failed: !!record.failed, omitted: record.omitted || 0,
         command: record.command || '',
         rows: record.rows.map(row => ({ id: displayId, seq: row.seq, action: row.action, rule: row.rule,
           conditional: row.conditional, failed: !!record.failed, command: record.command || '',
-          finding: liveFindings.get(row.seq) || null })),
+          finding: liveFindings.get(row.seq) || savedFindings?.get(row.seq) || null })),
       })
     }
     const visibleCalls = []
@@ -476,16 +554,20 @@ export function register(on) {
       flexDirection:'column', borderStyle:'round', borderColor:'warning', backgroundColor:'surface-2', paddingX:'sm', marginTop:'sm',
       children:[
         text('开启 AI 复核', { bold:true, color:'warning' }),
-        text('仅本会话后续操作。每轮最多一次单次请求（固定轻量模型），向宿主发送最多 12 步分类与条件、失败标记，可能计费；失败、拒绝或关闭后保留本地规则，不自动换模型重试。', { color:'text-secondary' }),
+        text('开启后按批使用本对话当前选择的模型，复核最近 7 天全部可复核的保留步骤，并继续复核本会话后续操作。每批最多 12 步分类、条件与失败标记；模型必须为每个送审步骤返回一条独立词表解读，另可附最多 3 条整体结论。可能产生多次计费请求，输出与费用随步骤数增加。仅发送固定词表选项，不发送命令原文、输出、路径或对话内容。失败、拒绝或关闭后保留本地规则，不自动重试。', { color:'text-secondary' }),
         row([
           Button({ key:'agree', label:'确认开启', variant:'primary', onPress:press(async () => {
             if (!confirm) return
-            const version = reviewVersion
+            const version = reviewVersion, generation = epoch
             await update($, active, () => true)
-            if (version !== reviewVersion || !confirm) return
+            if (version !== reviewVersion || generation !== epoch || !confirm) return
             confirm = false
             enabled = true
             since = serial
+            pending = true
+            notice = ''
+            $.ui.invalidate('ui.render')
+            await reviewRecent($, version, generation)
           }) }),
           button('cancel','取消',() => { confirm = false }),
         ]),

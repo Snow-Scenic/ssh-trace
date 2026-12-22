@@ -1,7 +1,28 @@
 // A reply can select a fixed finding, never contribute text or an identifier to the UI.
 // Every sentence shown to the user comes from this vocabulary; the model only chooses rows/keys.
 export const findings = {
-  // Routine read-only steps (pwd, ls metadata/listing) keep local rules only and never become model candidates.
+  // Every stored rule has at least one fixed semantic option; every reviewed step must receive exactly one.
+  pwd_show: { label:'查看当前目录', rules:['pwd'],
+    purpose:'查看当前工作目录路径', scope:'只读；不列出目录内容',
+    risk:'不改变远端；输出可能包含目录名等路径信息', verify:'核对当前目录是否符合任务预期，分享前移除敏感路径' },
+  ls_metadata: { label:'查看对象属性', rules:['metadata'],
+    purpose:'查看目标本身的属性信息', scope:'只读；不展开目标下级内容',
+    risk:'不改变远端；输出可能包含属主、权限或时间等元数据', verify:'核对目标属性是否符合预期，分享前移除敏感元数据' },
+  ls_listing: { label:'列出目录条目', rules:['listing'],
+    purpose:'查看目录中的条目', scope:'只读；结果受访问权限影响，未识别到递归',
+    risk:'不改变远端；输出可能包含文件名、大小或时间等信息', verify:'核对列出的条目是否符合预期，分享前移除敏感名称' },
+  ls_recursive: { label:'递归列出目录条目', rules:['listingTree'],
+    purpose:'递归查看目录及其子目录中的条目', scope:'只读遍历下级目录；范围比普通列表更大',
+    risk:'不改变远端；大量文件名和目录结构可能出现在输出中', verify:'核对遍历范围与输出是否截断，分享前移除敏感名称' },
+  ssh_version: { label:'查看本机 SSH 客户端版本', rules:['sshVersion'],
+    purpose:'查询本机 OpenSSH 客户端版本', scope:'只读；不建立连接，不执行远端命令',
+    risk:'不改变远端；只返回本地客户端版本信息', verify:'如需判断兼容性，结合服务端版本政策核对' },
+  ssh_algorithms: { label:'查看本机 SSH 客户端算法', rules:['sshQuery'],
+    purpose:'查询本机 SSH 客户端支持的算法', scope:'只读；不建立连接，不执行远端命令',
+    risk:'不改变远端；只返回本地客户端支持的算法名称', verify:'核对算法列表是否符合连接兼容性与安全策略' },
+  ssh_effective_config: { label:'检查本机生效的 SSH 配置', rules:['sshConfig'],
+    purpose:'检查本机 SSH 客户端对目标生效的配置', scope:'只读；不建立连接，不执行远端命令',
+    risk:'不改变远端；输出可能含主机名、用户名、代理命令等连接参数', verify:'核对匹配的主机与生效选项，分享前移除敏感连接信息' },
   ls_hidden: { label:'列出隐藏项', rules:['hidden','hiddenTree'],
     purpose:'连同隐藏项一起列出目录', scope:'只读；结果可能包含以点开头的配置和凭据文件',
     risk:'不改变远端；隐藏项常含密钥或环境配置', verify:'核对是否需要隐藏项，分享前移除敏感条目' },
@@ -89,6 +110,9 @@ export const findings = {
   copy_tree: { label:'递归复制目录', rules:['copyTree'],
     purpose:'递归复制来源目录及其内容', scope:'来源目录及其下级内容',
     risk:'目标目录中的同名内容可能被覆盖', verify:'核对来源范围、目标位置和覆盖情况' },
+  truncate_file: { label:'调整文件大小', rules:['truncate'],
+    purpose:'设置目标文件长度，可能缩短、清空或扩展原有内容', scope:'仅调整目标文件内容长度；文件不存在时默认可能新建，使用 no-create 选项时不创建',
+    risk:'原有内容可能被截断而丢失；扩展文件不等于恢复原有数据', verify:'核对目标文件原本大小与用途、是否可恢复，以及操作后的实际大小和内容' },
   move_data: { label:'移动或重命名', rules:['move'],
     purpose:'移动或重命名文件或目录', scope:'来源路径消失，目标路径出现',
     risk:'目标已存在时可能被覆盖；跨设备移动可能失败', verify:'核对来源、目标路径以及目标是否已存在' },
@@ -104,9 +128,45 @@ export const findings = {
   connect_candidate: { label:'建立连接', rules:['connect'],
     purpose:'建立交互式 SSH 连接', scope:'连接内部执行的命令不可见',
     risk:'后续操作没有被逐步观察', verify:'如需留痕，改用可解析的远程命令形式' },
-  unknown_operation: { label:'未识别操作', rules:['other'],
-    purpose:'未归入固定类别的可见操作', scope:'仅能依据静态分类，参数和执行结果无法还原',
-    risk:'实际影响范围未知', verify:'核对完整命令及其执行结果' },
+  generic_query: { label:'查询类命令（未细分）', rules:['other'],
+    purpose:'记录了查询类迹象；具体命令、参数和查询对象未细分',
+    scope:'已记录为查询类步骤，访问范围与输出内容以实际命令为准',
+    risk:'通常用于只读查看，但未展开的选项仍可能影响状态，不能仅凭分类保证无改动',
+    verify:'核对脱敏命令、实际参数与输出，分享前移除敏感信息' },
+  generic_create: { label:'新建类命令（未细分）', rules:['other'],
+    purpose:'记录了新建类迹象；具体新建目录、链接或其他对象未细分',
+    scope:'已记录为新建类步骤，目标范围与后续用途未展开',
+    risk:'可能在远端新增文件、链接或其他对象；实际结果未确认',
+    verify:'核对脱敏命令、目标路径、原有内容及执行回执' },
+  generic_modify: { label:'修改类命令（未细分）', rules:['other'],
+    purpose:'记录了修改类迹象；具体命令和修改方式未细分',
+    scope:'已记录为可能写入或改变远端状态的步骤，具体目标与范围未细分',
+    risk:'可能改变、覆盖、移动或截断数据；实际影响与结果需核对命令和回执',
+    verify:'核对脱敏命令、目标、选项、备份情况与执行回执' },
+  generic_delete: { label:'删除类命令（未细分）', rules:['other'],
+    purpose:'记录了删除类迹象；具体删除对象和范围未细分',
+    scope:'已记录为可能移除或破坏目标的步骤，具体对象与递归范围未展开',
+    risk:'目标可能被永久移除、覆盖或破坏；是否可恢复未确认',
+    verify:'核对脱敏命令、目标、递归范围与可恢复备份，再决定是否清理' },
+  generic_system: { label:'系统变更类命令（未细分）', rules:['other'],
+    purpose:'记录了系统设置、服务或环境变更迹象；具体命令和对象未细分',
+    scope:'可能影响权限、服务、账号、配置或设备状态，具体范围未展开',
+    risk:'系统状态可能改变并影响正在运行的服务或访问；实际结果未确认',
+    verify:'核对脱敏命令、影响对象、当前状态、回滚条件与恢复方式' },
+  generic_device: { label:'设备相关命令（未细分）', rules:['other'],
+    purpose:'记录了设备相关操作迹象；具体命令和交互对象未细分',
+    scope:'可能影响设备、网络或消息状态，实际目标与范围未展开',
+    risk:'设备或依赖它的运行状态可能受影响；实际结果未确认',
+    verify:'核对脱敏命令、设备目标、当前状态及必要的人工复核' },
+  generic_run: { label:'运行类命令（未细分）', rules:['other'],
+    purpose:'已记录为运行类或尚未细分的可见步骤；程序内部行为未展开',
+    scope:'仅确认存在并记录该步骤，具体进程、目标与影响未知',
+    risk:'可能执行未知程序或脚本，可能读取、写入或改变状态，不能仅凭命令名判断',
+    verify:'核对脱敏命令、参数、执行回执与远端实际状态，再判断是否需要授权或回滚' },
+  unknown_operation: { label:'其他可见操作（未细分）', rules:['other'],
+    purpose:'已记录该远端步骤，但动作类别与具体语义未细分',
+    scope:'仅确认存在这个可见步骤；参数、目标和执行结果未展开',
+    risk:'实际影响范围未知', verify:'核对脱敏命令、执行回执及远端实际状态' },
   conditional_step: { label:'条件执行', when:'conditional',
     purpose:'作为条件链中的一步执行', scope:'只有前序命令成功时才可能执行',
     risk:'前序失败时本步骤可能没有执行', verify:'先核对前一步的退出状态，再判断本步骤是否有机会执行' },
@@ -115,7 +175,17 @@ export const findings = {
     risk:'中断前可能已发生部分变更，单步结果未确认', verify:'核对失败位置及中断前已发生的变更' },
 }
 
+const GENERIC_FINDINGS = {
+  query:'generic_query', create:'generic_create', modify:'generic_modify', delete:'generic_delete',
+  system:'generic_system', device:'generic_device', run:'generic_run',
+}
 function optionKeys(row) {
+  if (row.rule === 'other') {
+    const options = [GENERIC_FINDINGS[row.action] || 'unknown_operation']
+    if (row.conditional === true) options.push('conditional_step')
+    if (row.failed === true) options.push('call_failed')
+    return options
+  }
   return Object.keys(findings).filter(key => {
     const finding = findings[key]
     if (finding.when === 'conditional') return row.conditional === true
@@ -190,11 +260,7 @@ function relationKeys(batch) {
 export function relationOptionsFor(batch) {
   return relationKeys(batch).filter(k => Object.hasOwn(relations, k))
 }
-export function hasReviewValue(batch) {
-  return batch.some(item => item.options.length >= 2) || relationOptionsFor(batch).length >= 2
-}
-
-export function candidates(rows) {
+export function candidates(rows, offset = 0) {
   const batch = []
   for (const [order, row] of rows.entries()) {
     const options = optionKeys(row)
@@ -203,16 +269,19 @@ export function candidates(rows) {
   // Prefer destructive, permission and failed steps to routine conditional queries; never mix up the selected refs.
   const rank = x => x.row.action === 'delete' || x.row.failed || ['writable','writableTree','tree','restart','serviceStop','serviceReload','serviceEnableNow','serviceDisableNow','serviceEnableBoot','serviceDisableBoot'].includes(x.row.rule) ? 0 :
     x.options.some(o => o !== 'conditional_step') ? 1 : 2
-  const selected = batch.sort((a,b) => rank(a) - rank(b) || a.order - b.order).slice(0,12)
+  const start = Number.isSafeInteger(offset) && offset > 0 ? offset : 0
+  const selected = batch.sort((a,b) => rank(a) - rank(b) || a.order - b.order).slice(start, start + 12)
   Object.defineProperty(selected, 'context', { value: rows.map(r => ({ action:r.action, rule:r.rule, conditional:Boolean(r.conditional), failed:Boolean(r.failed) })), enumerable:false })
   return selected
 }
 
+export const MAX_OVERALL_REVIEWS = 3
+
 export function requestFor(batch) {
   const overallOptions = relationOptionsFor(batch)
   return {
-    model:'haiku', maxTokens:400, timeoutMs:20000,
-    system:'Choose the most relevant read-only interpretations for up to three SSH action steps plus optional overall conclusions. Each option key stands for a fixed interpretation of purpose, scope, risk, verification or cross-step relationships. Do not restate command names or local rule text; focus on relationships between steps, overall intent, risk priority, which steps need checking, missing verification or choosing between advice options. Ref 0 selects an overall conclusion; refs 1..N select step options. Use only exact option keys listed for that ref. An empty list is allowed. Return a single JSON array of [ref,"option"] pairs and nothing else, at most three pairs total: no reasoning, no prose, no code fences. Example: [[0,"verification_missing"],[1,"chmod_write_tree"],[2,"conditional_step"]].',
+    maxTokens:1200, timeoutMs:60000,
+    system:'Review every SSH step in this batch. For every step ref 1..N choose exactly one option key from that ref\'s own options. Every option key stands for a fixed interpretation of purpose, scope, risk, verification or cross-step relationships. Do not restate command names or local rule text. You may additionally choose up to three distinct overall conclusions for ref 0 from overallOptions. Use only exact option keys listed for that ref. Do not return a step key for ref 0 or an overall key for a step. Return a single JSON array of [ref,"option"] pairs and nothing else: exactly one pair for every ref 1..N, plus zero to three ref 0 pairs when overall conclusions add value. Do not omit or repeat any step, even when its only option appears obvious. No reasoning, prose or code fences. Example: [[1,"chmod_write_tree"],[2,"conditional_step"],[3,"rm_files"],[0,"verification_missing"]].',
     prompt:JSON.stringify({
       overallOptions,
       steps:batch.map(({row,options},i) => ({
@@ -231,7 +300,7 @@ function normalizePairs(value) {
       if (Array.isArray(value[name])) { wrapped = value[name]; break }
     }
     if (!wrapped && entries.length === 1 && Array.isArray(entries[0][1])) wrapped = entries[0][1]
-    if (!wrapped && entries.length > 0 && entries.length <= 3 && entries.every(([k,v]) => /^\d+$/.test(k) && typeof v === 'string')) {
+    if (!wrapped && entries.length > 0 && entries.length <= 12 + MAX_OVERALL_REVIEWS && entries.every(([k,v]) => /^\d+$/.test(k) && typeof v === 'string')) {
       wrapped = entries.map(([k,v]) => [Number(k),v])
     }
     if (!wrapped) return
@@ -240,7 +309,7 @@ function normalizePairs(value) {
   if (!Array.isArray(value)) return
   let list = value
   if (list.length === 2 && Number.isSafeInteger(list[0]) && typeof list[1] === 'string') list = [list]
-  if (list.length > 3) return
+  if (list.length > 12 + MAX_OVERALL_REVIEWS) return
   const pairs = []
   for (const entry of list) {
     if (Array.isArray(entry) && entry.length === 2) pairs.push(entry)
@@ -269,14 +338,14 @@ function replyPairs(raw) {
 }
 
 export function verify(batch, answer) {
-  if (answer?.isAnswered !== true) return
+  if (answer?.isAnswered !== true || !Array.isArray(batch) || !batch.length) return
   const pairs = replyPairs(answer.text)
-  if (!pairs) return
+  if (!pairs || pairs.length < batch.length || pairs.length > batch.length + MAX_OVERALL_REVIEWS) return
   const overallOptions = relationOptionsFor(batch)
   const selected = new Map(), chosenRelations = new Set()
   for (const [ref, key] of pairs) {
     if (ref === 0) {
-      if (typeof key !== 'string') return
+      if (typeof key !== 'string' || chosenRelations.size >= MAX_OVERALL_REVIEWS) return
       const option = overallOptions.find(o => o === key || relations[o].label === key)
       if (!option || chosenRelations.has(option)) return
       chosenRelations.add(option)
@@ -288,6 +357,7 @@ export function verify(batch, answer) {
     if (!option) return
     selected.set(item.row,findings[option])
   }
+  if (selected.size !== batch.length) return
   Object.defineProperty(selected, 'relations', { value:[...chosenRelations].map(o => relations[o]), enumerable:false })
   return selected
 }

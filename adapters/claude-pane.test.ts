@@ -3,12 +3,13 @@ import { expect, test, mock } from 'claude-code/testing'
 const NOW = Date.UTC(2026, 11, 21, 16, 0, 0)
 function world(on:any, now = NOW) {
   const entries=new Map<string,any>()
-  const gets={count:0}
+  const gets={count:0}, sessionModelCalls={count:0}
   on('store.keys',()=>({value:Array.from(entries.keys())}))
   on('store.get',(_:any,e:any)=>{gets.count++;return {value:entries.get(e.key)}})
   on('store.set',(_:any,e:any)=>{entries.set(e.key,e.value);return {value:undefined}})
   on('store.delete',(_:any,e:any)=>{entries.delete(e.key);return {value:undefined}})
-  return {clock:mock.clock(on,{now}),entries,gets}
+  on('session.model',()=>{sessionModelCalls.count++;return {value:'session-model'}})
+  return {clock:mock.clock(on,{now}),entries,gets,sessionModelCalls}
 }
 
 const pane = {
@@ -107,7 +108,7 @@ test('resume and branch clear live state while local history stays queryable',as
   }
 })
 
-test('review needs confirmation, requests only new facts once, and stays on one row',async ($,on) => {
+test('review needs confirmation, automatically reviews retained history with the current session model, then only new facts once',async ($,on) => {
   world(on)
   let requests=0, payload=''
   on('tool.call',()=>({result:'PRIVATE-OUTPUT'}))
@@ -115,7 +116,7 @@ test('review needs confirmation, requests only new facts once, and stays on one 
   on('model.complete',($,e)=>{
     requests++
     payload=JSON.stringify(e)
-    return {value:{isAnswered:true,text:'[[1,"chmod_write_tree"]]'}}
+    return {value:{isAnswered:true,text:'[[1,"chmod_write_tree"],[2,"ls_metadata"]]'}}
   })
   const end=()=>$.turn.complete({turnId:'test',reason:'answer',answer:'PRIVATE-TEXT',durationMs:1,isAborted:false})
   const tool=()=>$.tool.call({tool:'Bash',command:'ssh PRIVATE "ls -ld PRIVATE; chmod -R 777 PRIVATE"'})
@@ -125,27 +126,34 @@ test('review needs confirmation, requests only new facts once, and stays on one 
   const ui=await $.ui.mount(pane)
   await ui.press({key:'auto'})
   await ui.press({key:'agree'})
-  await end()
-  expect(requests).toBe(0)
-  await tool()
-  await end()
-  await end()
   expect(requests).toBe(1)
   expect(payload.includes('PRIVATE')).toBe(false)
+  expect(payload.includes('"model":"session-model"')).toBe(true)
+  expect(payload.includes('"maxTokens":1200')).toBe(true)
   expect(payload.includes('writableTree')).toBe(true)
-  await ui.press({key:'step-2-1'})
-  expect(await ui.find({type:'Text',text:/AI 语义结论/})).toBeUndefined()
-  await ui.press({key:'step-2-2'})
+  expect(payload.includes('metadata')).toBe(true)
+  await end()
+  expect(requests).toBe(1)
+  await ui.press({key:'step-1-1'})
+  expect(await ui.find({type:'Text',text:/AI 语义结论 · 查看对象属性/})).toBeDefined()
+  expect(await ui.find({type:'Text',text:/用途：.*属性信息/})).toBeDefined()
+  await ui.press({key:'step-1-2'})
   expect(await ui.find({type:'Text',text:/AI 语义结论 · 递归授予写权限/})).toBeDefined()
   expect(await ui.find({type:'Text',text:/用途：.*同组或其他用户/})).toBeDefined()
   expect(await ui.find({type:'Text',text:/范围：覆盖目标及其全部后代/})).toBeDefined()
   expect(await ui.find({type:'Text',text:/风险：.*可能改写/})).toBeDefined()
   expect(await ui.find({type:'Text',text:/核查：.*是否必须开放写权限/})).toBeDefined()
+  await tool()
+  await end()
+  await end()
+  expect(requests).toBe(2)
+  await ui.press({key:'step-2-2'})
+  expect(await ui.find({type:'Text',text:/AI 语义结论 · 递归授予写权限/})).toBeDefined()
   await ui.press({key:'auto'})
   expect(await ui.find({type:'Text',text:/AI 语义结论/})).toBeUndefined()
   await tool()
   await end()
-  expect(requests).toBe(1)
+  expect(requests).toBe(2)
 })
 
 test('An empty pane can enable review; cancel, abort and clear never authorize later batches',async ($,on)=>{
@@ -241,6 +249,36 @@ test('Model failure is local and cannot replace tool output or another pane',asy
   await other.unmount()
 })
 
+test('Review: unmodeled steps stay visible with conservative action-based findings and truncate stays specific',async ($,on)=>{
+  world(on)
+  let payload=''
+  on('tool.call',()=>({result:'PRIVATE-OUTPUT'}))
+  on('turn.complete',()=>({text:''}))
+  on('model.complete',($:any,e:any)=>{
+    payload=String(e.prompt)
+    return {value:{isAnswered:true,text:JSON.stringify(JSON.parse(e.prompt).steps.map((s:any)=>[s.ref,s.options[0]]))}}
+  })
+  const ui=await $.ui.mount(pane)
+  await ui.press({key:'auto'})
+  await ui.press({key:'agree'})
+  await $.tool.call({tool:'Bash',command:'ssh demo "custom-remote-tool --flag; truncate -s 8 note.txt"'})
+  await $.turn.complete({turnId:'fallback',reason:'answer',answer:'',durationMs:1,isAborted:false})
+  expect(payload).toContain('"rule":"other"')
+  expect(payload).toContain('"action":"run"')
+  expect(payload).toContain('"rule":"truncate"')
+  expect(await ui.find({key:'step-1-1'})).toBeDefined()
+  expect(await ui.find({key:'step-1-2'})).toBeDefined()
+  await ui.press({key:'step-1-1'})
+  expect(await ui.find({type:'Text',text:/AI 语义结论 · 运行类命令（未细分）/})).toBeDefined()
+  expect(await ui.find({type:'Text',text:/仅确认存在并记录该步骤/})).toBeDefined()
+  expect(await ui.find({type:'Text',text:/不能仅凭命令名判断/})).toBeDefined()
+  expect(await ui.find({type:'Text',text:/未识别操作/})).toBeUndefined()
+  await ui.press({key:'step-1-2'})
+  expect(await ui.find({type:'Text',text:/AI 语义结论 · 调整文件大小/})).toBeDefined()
+  expect(await ui.find({type:'Text',text:/原有内容可能被截断/})).toBeDefined()
+  expect(JSON.stringify(await ui.drawn()).includes('PRIVATE-OUTPUT')).toBe(false)
+})
+
 test('Pane search narrows rows and copy falls back cleanly without a clipboard implementation',async ($,on)=>{
   world(on)
   on('tool.call',()=>({result:'PRIVATE-OUTPUT'}))
@@ -276,7 +314,6 @@ test('Review: disabling during a pending request stops the batch without a secon
   const models:string[]=[]
   on('tool.call',()=>({result:'ok'}))
   on('turn.complete',()=>({text:''}))
-  on('session.model',()=>({value:'session-model'}))
   let ui:any
   on('model.complete',async ($,e)=>{
     models.push(e.model)
@@ -292,18 +329,16 @@ test('Review: disabling during a pending request stops the batch without a secon
   await ui.press({key:'agree'})
   await $.tool.call({tool:'Bash',command:'ssh demo "chmod -R 777 demo"'})
   await $.turn.complete({turnId:'stop',reason:'answer',answer:'',durationMs:1,isAborted:false})
-  expect(models).toEqual(['haiku'])
+  expect(models).toEqual(['session-model'])
   expect(await ui.find({type:'Text',text:/AI 语义结论/})).toBeUndefined()
   expect(await ui.find({type:'Text',text:/本次 AI 复核不可用/})).toBeUndefined()
 })
 
 test('Review: model refusal stays a single request and keeps local rules without switching models',async ($,on)=>{
-  world(on)
+  const {sessionModelCalls}=world(on)
   const models:string[]=[]
-  let sessionModelCalls=0
   on('tool.call',()=>({result:'ok'}))
   on('turn.complete',()=>({text:''}))
-  on('session.model',()=>{sessionModelCalls++;return {value:'session-model'}})
   on('model.complete',($,e)=>{
     models.push(e.model)
     return {deny:'model is not available'}
@@ -313,8 +348,8 @@ test('Review: model refusal stays a single request and keeps local rules without
   await ui.press({key:'agree'})
   await $.tool.call({tool:'Bash',command:'ssh private "chmod -R 777 private"'})
   await $.turn.complete({turnId:'refused',reason:'answer',answer:'',durationMs:1,isAborted:false})
-  expect(models).toEqual(['haiku'])
-  expect(sessionModelCalls).toBe(0)
+  expect(models).toEqual(['session-model'])
+  expect(sessionModelCalls.count).toBe(1)
   expect(await ui.find({type:'Text',text:/本次 AI 复核不可用.*请求被宿主拒绝/})).toBeDefined()
   await ui.press({key:'step-1-1'})
   expect(await ui.find({type:'Text',text:/AI 语义结论/})).toBeUndefined()
@@ -330,46 +365,55 @@ test('Review: malformed or unavailable answers fall back once to local rules wit
   let answer:any={isAnswered:true,text:'not-json'}
   on('tool.call',()=>({result:'ok'}))
   on('turn.complete',()=>({text:''}))
-  on('session.model',()=>({value:'session-model'}))
   on('model.complete',($,e)=>{models.push(e.model);return {value:answer}})
   const ui=await $.ui.mount(pane)
   await ui.press({key:'auto'})
   await ui.press({key:'agree'})
   await $.tool.call({tool:'Bash',command:'ssh private "chmod -R 777 private"'})
   await $.turn.complete({turnId:'malformed',reason:'answer',answer:'',durationMs:1,isAborted:false})
-  expect(models).toEqual(['haiku'])
+  expect(models).toEqual(['session-model'])
   expect(await ui.find({type:'Text',text:/本次 AI 复核不可用.*回复格式不符/})).toBeDefined()
   answer={isAnswered:false,reason:'api-error'}
   await $.tool.call({tool:'Bash',command:'ssh private "chmod -R 777 private"'})
   await $.turn.complete({turnId:'unavailable',reason:'answer',answer:'',durationMs:1,isAborted:false})
-  expect(models).toEqual(['haiku','haiku'])
+  expect(models).toEqual(['session-model','session-model'])
   expect(await ui.find({type:'Text',text:/本次 AI 复核不可用.*模型接口返回错误/})).toBeDefined()
   await ui.press({key:'step-2-1'})
   expect(await ui.find({type:'Text',text:/AI 语义结论/})).toBeUndefined()
   expect(await ui.find({type:'Text',text:/可能改写/})).toBeDefined()
 })
 
-test('Review: adds bounded overall conclusions and skips create-only batches',async ($,on)=>{
+test('Review: includes create-only steps and adds optional overall conclusions beside every step finding',async ($,on)=>{
   world(on)
-  let requests=0, payload=''
+  let requests=0, createPayload='', changePayload=''
   on('tool.call',()=>({result:'ok'}))
   on('turn.complete',()=>({text:''}))
-  on('model.complete',($,e)=>{
+  on('model.complete',($:any,e:any)=>{
     requests++
-    payload=String(e.prompt)
-    return {value:{isAnswered:true,text:'[[0,"verification_missing"],[0,"priority_permission"],[1,"chmod_write_tree"]]'}}
+    const data=JSON.parse(e.prompt)
+    const pairs=data.steps.map((s:any)=>[s.ref,s.options[0]])
+    if(data.steps.some((s:any)=>s.rule==='mkdir')){
+      createPayload=e.prompt
+      return {value:{isAnswered:true,text:JSON.stringify(pairs)}}
+    }
+    changePayload=e.prompt
+    return {value:{isAnswered:true,text:JSON.stringify([...pairs,[0,"verification_missing"],[0,"priority_permission"]])}}
   })
   const ui=await $.ui.mount(pane)
   await ui.press({key:'auto'})
   await ui.press({key:'agree'})
   await $.tool.call({tool:'Bash',command:'ssh demo "mkdir fresh"'})
   await $.turn.complete({turnId:'create-only',reason:'answer',answer:'',durationMs:1,isAborted:false})
-  expect(requests).toBe(0)
+  expect(requests).toBe(1)
+  expect(createPayload).toContain('"options":["mkdir_create"]')
+  await ui.press({key:'step-1-1'})
+  expect(await ui.find({type:'Text',text:/AI 语义结论 · 新建目录/})).toBeDefined()
+  expect(await ui.find({type:'Text',text:/用途：新建一个目录/})).toBeDefined()
   await $.tool.call({tool:'Bash',command:'ssh demo "chmod -R 777 private"'})
   await $.turn.complete({turnId:'overall',reason:'answer',answer:'',durationMs:1,isAborted:false})
-  expect(requests).toBe(1)
-  expect(payload).toContain('overallOptions')
-  expect(payload).toContain('verification_missing')
+  expect(requests).toBe(2)
+  expect(changePayload).toContain('overallOptions')
+  expect(changePayload).toContain('verification_missing')
   expect(await ui.find({type:'Text',text:/AI 整体结论/})).toBeDefined()
   expect(await ui.find({type:'Text',text:/缺少后续只读核查/})).toBeDefined()
   expect(await ui.find({type:'Text',text:/优先核查权限变化/})).toBeDefined()
@@ -379,34 +423,150 @@ test('Review: adds bounded overall conclusions and skips create-only batches',as
   expect(JSON.stringify(await ui.drawn())).toContain('chmod -R 777 private')
   await ui.press({key:'auto'})
   expect(await ui.find({type:'Text',text:/AI 整体结论/})).toBeUndefined()
+  expect(await ui.find({type:'Text',text:/AI 语义结论/})).toBeUndefined()
 })
 
-test('Review: turning off and on while a request is pending ignores the stale reply and starts no second call',async ($,on)=>{
+test('Review: turning off and on while a request is pending ignores the stale reply and starts one fresh recent-history review',async ($,on)=>{
   world(on)
   const models:string[]=[]
   let ui:any
   on('tool.call',()=>({result:'ok'}))
   on('turn.complete',()=>({text:''}))
-  on('model.complete',async ($,e)=>{
+  on('model.complete',async ($:any,e:any)=>{
     models.push(e.model)
     if(models.length===1){
       await ui.press({key:'auto'})
       await ui.press({key:'auto'})
       await ui.press({key:'agree'})
       expect(await ui.find({type:'Text',text:/AI 复核 · 开启中/})).toBeDefined()
-      return {value:{isAnswered:true,text:'[[1,"chmod_write_tree"]]'}}
+      return {value:{isAnswered:true,text:'[[1,"chmod_write_tree"],[0,"verification_missing"]]'}}
     }
-    return {value:{isAnswered:true,text:'[]'}}
+    return {value:{isAnswered:true,text:'[[1,"chmod_write_tree"]]'}}
   })
   ui=await $.ui.mount(pane)
   await ui.press({key:'auto'})
   await ui.press({key:'agree'})
   await $.tool.call({tool:'Bash',command:'ssh demo "chmod -R 777 demo"'})
   await $.turn.complete({turnId:'stale',reason:'answer',answer:'',durationMs:1,isAborted:false})
-  expect(models).toEqual(['haiku'])
-  expect(await ui.find({type:'Text',text:/AI 语义结论/})).toBeUndefined()
+  expect(models).toEqual(['session-model','session-model'])
+  expect(await ui.find({type:'Text',text:/已复核最近 7 天 · 送审 1 步（1 批）· 选出 1 条语义结论/})).toBeDefined()
+  expect(await ui.find({type:'Text',text:/AI 整体结论/})).toBeUndefined()
+  await ui.press({key:'step-1-1'})
+  expect(await ui.find({type:'Text',text:/AI 语义结论 · 递归授予写权限/})).toBeDefined()
+  expect(await ui.find({type:'Text',text:/缺少后续只读核查/})).toBeUndefined()
   expect(await ui.find({type:'Text',text:/本次 AI 复核不可用/})).toBeUndefined()
   expect(await ui.find({type:'Text',text:/正在复核/})).toBeUndefined()
+})
+
+test('Review: enabling automatically analyzes persisted recent history with the selected main-session model',async ($,on)=>{
+  world(on)
+  const requests:any[]=[]
+  on('tool.call',()=>({result:'PRIVATE-TOOL-OUTPUT'}))
+  on('classic.SessionStart',()=>({}))
+  on('model.complete',($,e)=>{requests.push(e);return {value:{isAnswered:true,text:'[[1,"chmod_write_tree"]]'}}})
+  await $.tool.call({tool:'Bash',command:'ssh PRIVATE-HOST "chmod -R 777 PRIVATE-PATH"'})
+  await $.classic.SessionStart({source:'resume'})
+  const ui=await $.ui.mount(pane)
+  expect(await ui.find({type:'Text',text:/保留 1 步/})).toBeDefined()
+  await ui.press({key:'auto'})
+  await ui.press({key:'agree'})
+  expect(requests.length).toBe(1)
+  expect(requests[0].model).toBe('session-model')
+  expect(JSON.stringify(requests[0])).not.toContain('PRIVATE')
+  expect(await ui.find({type:'Text',text:/已复核最近 7 天 · 送审 1 步/})).toBeDefined()
+  await ui.press({key:'step-1-1'})
+  expect(await ui.find({type:'Text',text:/AI 语义结论 · 递归授予写权限/})).toBeDefined()
+})
+
+test('Review: retrospective scan is limited to the recent seven days',async ($,on)=>{
+  const {clock}=world(on)
+  const requests:any[]=[]
+  on('tool.call',()=>({result:'ok'}))
+  on('model.complete',($:any,e:any)=>{requests.push(e);return {value:{isAnswered:true,text:'[[1,"rm_files"]]'}}})
+  await $.tool.call({tool:'Bash',command:'ssh demo "chmod -R 777 old-target"'})
+  await clock.advance(8*86400000)
+  await $.tool.call({tool:'Bash',command:'ssh demo "rm recent-target"'})
+  const ui=await $.ui.mount(pane)
+  expect(await ui.find({type:'Text',text:/最近 7 天 · 1 次调用/})).toBeDefined()
+  await ui.press({key:'auto'})
+  await ui.press({key:'agree'})
+  expect(requests.length).toBe(1)
+  expect(requests[0].prompt).toContain('"rule":"remove"')
+  expect(requests[0].prompt).not.toContain('writableTree')
+  expect(requests[0].prompt).not.toContain('old-target')
+  expect(requests[0].prompt).not.toContain('recent-target')
+})
+
+test('Review: enabling batches all retained seven-day candidates with the selected model',async ($,on)=>{
+  world(on)
+  const requests:any[]=[]
+  on('tool.call',()=>({result:'ok'}))
+  on('model.complete',($:any,e:any)=>{
+    requests.push(e)
+    return {value:{isAnswered:true,text:JSON.stringify(JSON.parse(e.prompt).steps.map((s:any)=>[s.ref,s.options[0]]))}}
+  })
+  for(let i=0;i<13;i++) await $.tool.call({tool:'Bash',command:'ssh demo "rm private-'+i+'"'})
+  const ui=await $.ui.mount(pane)
+  await ui.press({key:'auto'})
+  await ui.press({key:'agree'})
+  expect(requests.length).toBe(2)
+  expect(requests.map((e:any)=>e.model)).toEqual(['session-model','session-model'])
+  expect(JSON.parse(requests[0].prompt).steps.length).toBe(12)
+  expect(JSON.parse(requests[1].prompt).steps.length).toBe(1)
+  expect(requests.every((e:any)=>!JSON.stringify(e).includes('private-'))).toBe(true)
+  expect(await ui.find({type:'Text',text:/已复核最近 7 天 · 送审 13 步（2 批）· 选出 13 条语义结论/})).toBeDefined()
+})
+
+test('Review: disabling during a multi-batch scan rejects the in-flight reply and sends no further batch',async ($,on)=>{
+  world(on)
+  const requests:any[]=[]
+  let ui:any
+  on('tool.call',()=>({result:'ok'}))
+  on('model.complete',async ($:any,e:any)=>{
+    requests.push(e)
+    await ui.press({key:'auto'})
+    expect(await ui.find({type:'Text',text:/AI 复核 · 关闭/})).toBeDefined()
+    return {value:{isAnswered:true,text:JSON.stringify(JSON.parse(e.prompt).steps.map((s:any)=>[s.ref,s.options[0]]))}}
+  })
+  for(let i=0;i<13;i++) await $.tool.call({tool:'Bash',command:'ssh demo "rm private-'+i+'"'})
+  ui=await $.ui.mount(pane)
+  await ui.press({key:'auto'})
+  await ui.press({key:'agree'})
+  expect(requests.length).toBe(1)
+  expect(await ui.find({type:'Text',text:/AI 语义结论/})).toBeUndefined()
+  expect(await ui.find({type:'Text',text:/本次 AI 复核不可用/})).toBeUndefined()
+})
+
+test('Review: new rows page through all batches and require one finding per step without partial application',async ($,on)=>{
+  world(on)
+  const requests:any[]=[]
+  on('tool.call',()=>({result:'ok'}))
+  on('turn.complete',()=>({text:''}))
+  on('model.complete',($:any,e:any)=>{
+    requests.push(e)
+    const steps=JSON.parse(e.prompt).steps
+    const pairs=steps.map((s:any)=>[s.ref,s.options[0]])
+    if(requests.length===1)return {value:{isAnswered:true,text:JSON.stringify(pairs.slice(1))}}
+    return {value:{isAnswered:true,text:JSON.stringify(pairs)}}
+  })
+  const ui=await $.ui.mount(pane)
+  await ui.press({key:'auto'})
+  await ui.press({key:'agree'})
+  for(let i=0;i<13;i++) await $.tool.call({tool:'Bash',command:'ssh demo "rm fresh-'+i+'"'})
+  await $.turn.complete({turnId:'many',reason:'answer',answer:'',durationMs:1,isAborted:false})
+  expect(requests.length).toBe(1)
+  expect(JSON.parse(requests[0].prompt).steps.length).toBe(12)
+  expect(await ui.find({type:'Text',text:/本次 AI 复核不可用（回复格式不符）/})).toBeDefined()
+  expect(await ui.find({type:'Text',text:/AI 语义结论/})).toBeUndefined()
+  for(let i=0;i<13;i++) await $.tool.call({tool:'Bash',command:'ssh demo "rm retry-'+i+'"'})
+  await $.turn.complete({turnId:'many-retry',reason:'answer',answer:'',durationMs:1,isAborted:false})
+  expect(requests.length).toBe(3)
+  expect(JSON.parse(requests[1].prompt).steps.length).toBe(12)
+  expect(JSON.parse(requests[2].prompt).steps.length).toBe(1)
+  expect(requests.every((e:any)=>!JSON.stringify(e).includes('fresh-')&&!JSON.stringify(e).includes('retry-'))).toBe(true)
+  expect(await ui.find({type:'Text',text:/本次送审 13 \/ 新增 13 步（2 批）· 选出 13 条语义结论/})).toBeDefined()
+  await ui.press({key:'step-26-1'})
+  expect(await ui.find({type:'Text',text:/AI 语义结论 · 移除文件/})).toBeDefined()
 })
 
 test('Pane shows summary cards, empty guidance and wrapping filters with supported theme tokens',async ($,on)=>{

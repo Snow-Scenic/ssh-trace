@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { sshTraceDomainSpec, TraceRecordSchema, makeTraceId } from './lib/schema.js'
 import { TraceService, isFocusRecord } from './lib/service.js'
 import { TraceObserver } from './lib/observer.js'
-import { AiController, createHostLlmAdapter } from './lib/ai.js'
+import { AiController, createHostLlmAdapter, resolveRuntimeAnnotation } from './lib/ai.js'
 import { classifyCommand, redactText, redactCommand, safeResultSummary, RULE_VERSION, MAX_OUTPUT_BYTES } from './lib/policy.js'
 import { projectRecord, CLIPBOARD_LIMIT_BYTES } from './lib/readout.js'
 import { createHistorySearchDefinition, HISTORY_TOOL_NAME } from './lib/history-search.js'
@@ -136,7 +136,7 @@ export async function apply(ctx, config = {}) {
   const stopObserver = observer.start()
   const turnSummary = new TurnSummaryController({ ctx, service, observer, ai, logger })
   ai.onAiDisabled = taskId => turnSummary.clearTaskMemory(taskId)
-  service.runtimeAnnotation = r => r.operationId ? turnSummary.operationAnnotation(r) : ai.annotationFor(r)
+  service.runtimeAnnotation = r => resolveRuntimeAnnotation(r, ai, turnSummary)
   service.runtimeTurnSummary = (root, group) => turnSummary.forGroup(root, group.turn, group.deviceId)
   let stopPreStep = null
   if (typeof ctx.on === 'function') {

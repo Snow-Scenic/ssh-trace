@@ -28,15 +28,15 @@ function tempDir(t, prefix) {
 
 test('OpenSSH local queries are local-only across shared parsing, adapters, DSH and history', async t => {
   const localCases = [
-    ['ssh -V', 'version', 'sshVersion'],
-    ['ssh -Q cipher', 'query', 'sshQuery'],
-    ['ssh -Qcipher', 'query', 'sshQuery'],
-    ['ssh -G demo', 'config', 'sshConfig'],
-    ['ssh -G demo "rmdir example"', 'config', 'sshConfig'],
-    ['ssh -vG demo "rmdir example"', 'config', 'sshConfig'],
-    ['ssh -G -p 2222 demo "rmdir example"', 'config', 'sshConfig'],
+    ['ssh -V', 'version', 'sshVersion', 'ssh_version'],
+    ['ssh -Q cipher', 'query', 'sshQuery', 'ssh_algorithms'],
+    ['ssh -Qcipher', 'query', 'sshQuery', 'ssh_algorithms'],
+    ['ssh -G demo', 'config', 'sshConfig', 'ssh_effective_config'],
+    ['ssh -G demo "rmdir example"', 'config', 'sshConfig', 'ssh_effective_config'],
+    ['ssh -vG demo "rmdir example"', 'config', 'sshConfig', 'ssh_effective_config'],
+    ['ssh -G -p 2222 demo "rmdir example"', 'config', 'sshConfig', 'ssh_effective_config'],
   ]
-  for (const [command, localMode, rule] of localCases) {
+  for (const [command, localMode, rule, option] of localCases) {
     const parsed = extractSshRemoteCommands(command)
     assert.equal(parsed.length, 1, command)
     assert.equal(parsed[0].local, true, command)
@@ -51,7 +51,7 @@ test('OpenSSH local queries are local-only across shared parsing, adapters, DSH 
     assert.equal(observed.rows[0].destination, '', command)
     assert.match(observed.message, /可见 1 步：查询/, command)
     assert.doesNotMatch(observed.message, /删除|连接候选/, command)
-    assert.deepEqual(candidates(observed.rows), [], command)
+    assert.deepEqual(candidates(observed.rows).map(r => r.options), [[option]], command)
 
     const external = analyzeExternalSsh('bash', { command })
     assert.equal(external.classification.primary, 'query', command)
@@ -86,7 +86,8 @@ test('OpenSSH local queries are local-only across shared parsing, adapters, DSH 
   assert.deepEqual(observedMixed.rows.map(r => r.action), ['query', 'delete'])
   assert.deepEqual(observedMixed.rows.map(r => r.rule), ['sshConfig', 'rmdir'])
   assert.deepEqual(observedMixed.rows.map(r => r.destination), ['', 'demo'])
-  assert.deepEqual(candidates(observedMixed.rows).map(c => c.row.action), ['delete'])
+  assert.deepEqual(candidates(observedMixed.rows).map(c => [c.row.action, c.row.rule, c.options]),
+    [['delete','rmdir',['rmdir_empty']],['query','sshConfig',['ssh_effective_config']]])
   const externalMixed = analyzeExternalSsh('bash', { command: mixed })
   assert.equal(externalMixed.classification.primary, 'delete')
   assert.ok(externalMixed.classification.tags.includes('delete'))

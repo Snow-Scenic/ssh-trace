@@ -150,6 +150,7 @@ test('Adapter rules stay aligned with the shared command model for services, sym
     ['mv a.txt b.txt', 'move', 'modify', true],
     ['chown user file', 'chown', 'system', true],
     ['chown -R user dir', 'chownTree', 'system', true],
+    ['truncate -s 8 note.txt', 'truncate', 'modify', true],
     ['ls -lR dir', 'listingTree', 'query', false],
     ['ls -laR dir', 'hiddenTree', 'query', false],
   ]
@@ -164,9 +165,5 @@ test('Adapter rules stay aligned with the shared command model for services, sym
     assert.equal(failed, focus, command)
     assert.equal(isFocusRecord({ tags: dsh.tags }), focus, command)
   }
-  // Every rule outside the routine read-only set has a fixed AI semantic finding for Claude review.
-  const routine = new Set(['pwd', 'metadata', 'listing', 'listingTree', 'sshVersion', 'sshQuery', 'sshConfig'])
-  for (const key of Object.keys(rules)) {
-    if (!routine.has(key)) assert.ok(Object.values(findings).some(f => f.rules?.includes(key)), key)
-  }
+  for (const key of Object.keys(rules)) assert.ok(Object.values(findings).some(f => f.rules?.includes(key)), key)
 })

@@ -8,8 +8,8 @@ window.__ModuleLoader__.load({
     const ID = '@local/dsh-ssh-trace', KIND = 'ssh-trace', NS = 'sshTrace', CHANNEL = '/ssh-trace'
 
     const zh = {
-      title: 'SSH Trace', guide: '回看受管 SSH 调用、危险迹象与可选 AI 解读', scope: '查看范围', search: '搜索命令、路径或来源', searchLabel: '搜索记录', ai: 'AI 解读', aiOff: '仅显示本地规则 · 开启后将使用当前模型和额度', aiSim: '模拟开启后新增的记录 · 不调用真实付费模型',
-      aiOn: '仅分析开启后新结算的脱敏记录 · 使用当前会话模型，额外消耗 token', aiUnavailable: 'AI 解读不可用', allDevices: '全部设备', unconfirmed: '目标未确认', loading: '正在加载 SSH Trace…', loadingMore: '正在加载更多…', loadMore: '加载更多', retry: '重试', empty: '没有匹配的记录',
+      title: 'SSH Trace', guide: '回看受管 SSH 调用、危险迹象与可选 AI 解读', scope: '查看范围', search: '搜索命令、路径或来源', searchLabel: '搜索记录', ai: 'AI 解读', aiOff: '仅显示本地规则 · 开启后下一次真实模型轮次使用当前模型和额度', aiSim: '模拟开启：下一次模型轮次及之后新记录使用当前模型，不调用真实付费模型',
+      aiOn: '已开启：下一次真实模型轮次复核最近 7 天（含开启前）并按需写回，随后处理新记录 · 当前会话模型，额外 token', aiUnavailable: 'AI 解读不可用', allDevices: '全部设备', unconfirmed: '目标未确认', loading: '正在加载 SSH Trace…', loadingMore: '正在加载更多…', loadMore: '加载更多', retry: '重试', empty: '没有匹配的记录',
       readFailed: '历史记录读取失败。', refreshError: '刷新失败，仍显示上次成功的快照。', requestFailed: 'SSH Trace 请求失败', loadMoreFailed: '加载更多失败，请重试。', noMore: '已到末尾', newRecords: '条新记录', seeNewFocus: '查看新增重点',
       exitDelta: '退出新增重点', markRead: '标为已读', markReadDone: '已记录本次查看位置', markReadFailed: '查看位置保存失败。', viewingDelta: '正在查看上次查看后的新增重点',
       targetPending: '尚未观察到 SSH 操作', shown: '显示', of: '/', recordsUnit: '条', recordedFooter: '仅观察宿主已提供事件，未观察或无法归属的操作留有缺口', unconfiguredFooter: '未配置 SSH 设备 · 仅观察识别到的调用',
@@ -17,8 +17,8 @@ window.__ModuleLoader__.load({
     }
     const en = {
       title: 'SSH Trace', guide: 'Review managed SSH calls, attention-worthy signs and optional AI interpretation', scope: 'Scope', search: 'Search commands, paths or sources',
-      searchLabel: 'Search records', ai: 'AI analysis', aiOff: 'Local rules only · turning on uses the current model quota', aiSim: 'Simulated for new settled records · no real paid model call',
-      aiOn: 'New settled redacted records only · current session model, extra tokens', aiUnavailable: 'AI analysis unavailable', allDevices: 'All devices', unconfirmed: 'Target unconfirmed', loading: 'Loading SSH Trace…',
+      searchLabel: 'Search records', ai: 'AI analysis', aiOff: 'Local rules only · next real model step uses the current model quota', aiSim: 'Simulated opt-in: next model step and later records use current model, no real paid model call',
+      aiOn: 'On: next real model step reviews the recent 7 days (including before opt-in) and may write back, then follows new records · current session model, extra tokens', aiUnavailable: 'AI analysis unavailable', allDevices: 'All devices', unconfirmed: 'Target unconfirmed', loading: 'Loading SSH Trace…',
       loadingMore: 'Loading more…', loadMore: 'Load more', retry: 'Retry', empty: 'No matching records', readFailed: 'History could not be read.',
       refreshError: 'Refresh failed; showing the last successful snapshot.', requestFailed: 'SSH Trace request failed', loadMoreFailed: 'Could not load more. Try again.', noMore: 'End of list',
       newRecords: 'new records', seeNewFocus: 'See new focus', exitDelta: 'Exit new focus', markRead: 'Mark read', markReadDone: 'View position saved', markReadFailed: 'Could not save view position.',
@@ -621,7 +621,7 @@ window.__ModuleLoader__.load({
           h('h4', null, '观察到的主机'), h('p', { className: 'p12-caption' }, '目标仅用于当前会话内筛选和说明，来源可能是宿主执行标识或可见命令参数；不维护设备、连接配置或凭据。'),
           h('h4', null, '当前会话 AI 摘要'), h('dl', { className: 'p12-kv' },
             h('dt', null, '摘要通道'), h('dd', null, ai?.manualAvailable ? '当前会话模型按需准备证据并写回；不另配提供方或 API Key' : '本地记录与统计可用'),
-            h('dt', null, '当前状态'), h('dd', null, ai?.enabled ? '已开启：值得整理的操作可在原任务已有后续模型步骤时提醒一次；模型漏调或关闭时保留本地统计' : '已关闭：继续记录和回看，不安排摘要提醒，不追溯补算'),
+            h('dt', null, '当前状态'), h('dd', null, ai?.enabled ? '已开启：下一次真实模型轮次会收到复核提醒，由当前会话模型按需读取开启前最近 7 天保留记录并写回；不是立即独立调用，随后新记录沿用原通道。模型漏调或关闭时保留本地统计' : '已关闭：继续记录和回看，不安排摘要提醒；开启后在下一次真实模型轮次才处理近 7 天，不是立即调用'),
             h('dt', null, '费用'), h('dd', null, '摘要由当前对话模型生成，可能额外消耗本轮 token；真实增量用量以宿主计量为准，未单独报告时保留未知'),
             h('dt', null, '长期保存'), h('dd', null, '仅真实批量写回成功后每台主机保存一条短摘要与必要关联；逐条详细解读仍只在本次会话内存')),
           h('p', { className: 'p12-caption' }, '新空会话默认开启；已有历史且无显式状态保持原状，主动关闭优先。关闭后旧批次失效，再次开启也不能复活。摘要只解释脱敏证据，不改变命令、分类、退出码或实际效果。'),
@@ -651,7 +651,7 @@ window.__ModuleLoader__.load({
               h('details', null, h('summary', null, '怎么只导出最近 30 天的删除记录？'), h('p', null, '选「近 30 天」和「删除」，核对命中数，再点 ··· 复制或导出 TXT、CSV、JSON。批量包含未加载页。')),
               h('details', null, h('summary', null, '顶部卡片和下方操作类型有什么区别？'), h('p', null, '顶部卡片按影响与结果筛选，各类可重叠（重点包含删除、修改、系统、设备、传输及失败记录）。下方「全部类型／查询／新建／修改／删除／系统」按每一步的主分类单选；系统类包括权限、服务与所有权变更，只表示命令迹象，是否生效仍需独立证据。')),
               h('details', null, h('summary', null, '结果未知、疑似删除分别是什么意思？'), h('p', null, '前者表示没有完整结果，后者来自命令迹象。展开看回执与依据，不能据此认定文件已消失，也不要自动重跑。')),
-              h('details', null, h('summary', null, 'AI 能查什么？'), h('p', null, '按授权检索已保存的脱敏历史。顶部开关只控制 AI 摘要与可选单步解读；开启后由当前会话模型依据冻结语义证据判断用途、任务关系、影响范围和风险，并提交结构化结论；服务端核对事实后才生成受控短句（简洁中文）。没有模型回填时只显示本地规则；可能额外消耗模型 token。关闭后不触发模型。没有真实回填时显示本地规则或仅保留轮次标题。')),
+              h('details', null, h('summary', null, 'AI 能查什么？'), h('p', null, '按授权检索已保存的脱敏历史。顶部开关只控制 AI 摘要与可选单步解读；开启后由当前会话模型依据冻结语义证据判断用途、任务关系、影响范围和风险，并提交结构化结论；服务端核对事实后才生成受控短句（简洁中文）。没有原生自动摘要通道时，下一次真实模型轮次会收到近 7 天（含开启前）复核提醒；是否检索并写回取决于当前模型，未写回时只显示本地规则。可能额外消耗模型 token；关闭后不提醒、不调用。')),
               h('details', null, h('summary', null, '历史能保存多久？'), h('p', null, '默认 90 天，可选 30、90 或 180 天。外部调用仅尽力识别，命令记录不能恢复文件内容。')),
               h('p', { className: 'p12-caption' }, '以上帮助完全在本地显示，不连接 SSH、不请求模型，也不会改动筛选、日期草稿、展开行或未读状态。'))))
       }
@@ -830,7 +830,7 @@ window.__ModuleLoader__.load({
         const headerTarget = scope === 'device' ? (selectedDevice?.label || tr('allDevices')) : (targets.length ? targets.slice(0, 2).join(' / ') + (targets.length > 2 ? ' …' : '') : (tr('targetPending')))
         const noProfiles = false, degraded = data?.coverage?.degraded, gaps = data?.coverage?.observerGaps || []
         let aiHint = tr('aiOff'), aiOn = false
-        if (!ai) aiHint = tr('loading'); else if (!ai.available) { if (ai.enabled && ai.manualAvailable) { aiOn = true; aiHint = '按需解读已开启 · 当前会话模型' } else aiHint = '仅本地规则' } else if (ai.enabled) { aiOn = true; aiHint = ai.simulated ? tr('aiSim') : `${tr('aiOn')} · ${ai.provider}/${ai.model}`; if (ai.reason) aiHint += ` · ${ai.reason}` }
+        if (!ai) aiHint = tr('loading'); else if (!ai.available) { if (ai.enabled && ai.manualAvailable) { aiOn = true; aiHint = 'AI 解读已开启 · 下一次真实模型轮次提醒复核近 7 天（含开启前），由当前会话模型按需写回' } else aiHint = '仅本地规则' } else if (ai.enabled) { aiOn = true; aiHint = ai.simulated ? tr('aiSim') : `${tr('aiOn')} · ${ai.provider}/${ai.model}`; if (ai.reason) aiHint += ` · ${ai.reason}` }
         if (ai && ai.available && scope === 'device') aiHint = `自动解读作用于当前根任务 ${sessionId ? sessionId.slice(0, 16) + (sessionId.length > 16 ? '…' : '') : '（无有效根任务）'} · ${aiHint}`
         const overflow = data?.operationOverflow
         const periodText = data?.retention?.omittedByRetention ? `${tr('omitted')} ${data.retention.omittedByRetention}` : ''
@@ -885,7 +885,7 @@ window.__ModuleLoader__.load({
           h('style', null, CSS + P12CSS + P121CSS + P10CSS),
           h('div', { className: 'p12-tools' },
             h('div', { className: 'p12-top' }, h('div', { className: 'p12-brand' }, h(TraceIcon, { size: 17 }), tr('title'), h('button', { type: 'button', className: 'p121-help-btn', title: '使用说明', 'aria-label': '查看 SSH Trace 使用说明', 'aria-haspopup': 'dialog', 'aria-expanded': helpOpen, onClick: () => { setHelpHint(false); setHelpOpen(true) } }, '?')), h('select', { className: 'p12-scope', 'aria-label': tr('scope'), value: scope, onChange: e => pickScope(e.target.value) }, h('option', { value: 'task' }, '仅本次会话'), )),
-            h('div', { className: 'p12-searchrow' }, h('label', { className: 'p12-find' }, h(SearchIcon), h('input', { type: 'search', placeholder: tr('search'), 'aria-label': tr('searchLabel'), value: searchInput, autoComplete: 'off', spellCheck: false, onChange: e => { setSearchInput(e.target.value); setDeltaMode(false) } })), h('button', { type: 'button', className: 'p12-ai', role: 'switch', 'aria-checked': ai ? Boolean(ai.enabled) : false, 'aria-disabled': !(ai?.available || ai?.manualAvailable) || !sessionId || aiBusy, 'aria-busy': aiBusy ? 'true' : 'false', 'aria-label': tr('ai'), title: ai?.manualAvailable && !ai?.available ? '按需解读：由当前会话 Agent 读取脱敏记录后写回，可能额外消耗 token；不另配 API Key' : !ai?.available ? (ai?.reason || tr('aiUnavailable')) : (ai?.simulated ? tr('aiSim') : tr('aiOn')), disabled: !(ai?.available || ai?.manualAvailable) || !sessionId, onClick: toggleAi }, h('span', { className: 'p12-ai-label' }, tr('ai')), h('span', { className: 'p12-track', 'aria-hidden': true }, h('span', { className: 'p12-knob' })))),
+            h('div', { className: 'p12-searchrow' }, h('label', { className: 'p12-find' }, h(SearchIcon), h('input', { type: 'search', placeholder: tr('search'), 'aria-label': tr('searchLabel'), value: searchInput, autoComplete: 'off', spellCheck: false, onChange: e => { setSearchInput(e.target.value); setDeltaMode(false) } })), h('button', { type: 'button', className: 'p12-ai', role: 'switch', 'aria-checked': ai ? Boolean(ai.enabled) : false, 'aria-disabled': !(ai?.available || ai?.manualAvailable) || !sessionId || aiBusy, 'aria-busy': aiBusy ? 'true' : 'false', 'aria-label': tr('ai'), title: ai?.manualAvailable && !ai?.available ? '下一次真实模型轮次提示复核近 7 天（含开启前），由当前会话模型按需读取脱敏记录并写回，可能额外消耗 token；不是立即调用，不另配 API Key' : !ai?.available ? (ai?.reason || tr('aiUnavailable')) : (ai?.simulated ? tr('aiSim') : tr('aiOn')), disabled: !(ai?.available || ai?.manualAvailable) || !sessionId, onClick: toggleAi }, h('span', { className: 'p12-ai-label' }, tr('ai')), h('span', { className: 'p12-track', 'aria-hidden': true }, h('span', { className: 'p12-knob' })))),
             h('div', { className: 'p12-strip' }, scope === 'task' ? h('span', { className: 'p12-target' }, headerTarget) : h('select', { 'aria-label': tr('allDevices'), value: deviceId, onChange: e => { setDeviceId(e.target.value); setDeltaMode(false) } }, h('option', { value: '' }, tr('allDevices')), devices.map(d => h('option', { key: d.id, value: d.id }, `${d.label || d.id} (${d.count})`))),
               data && counts?.unconfirmed > 0 ? h('button', { type: 'button', className: 'p12-unconf', 'aria-pressed': unconfirmedOnly, title: tr('unconfirmed'), onClick: () => { setUnconfirmedOnly(v => !v); setDeltaMode(false) } }, `${tr('unconfirmed')} ${counts.unconfirmed}`) : null),
             h('div', { className: 'p13-hosts', role: 'group', 'aria-label': '按当前会话的观察主机筛选' },
