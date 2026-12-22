@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { classifyCommand, redactText, detectExternalSsh, isExternalCandidate, truncateUtf8, RULE_VERSION } from '../lib/policy.js'
+import { classifyCommand, redactText, detectExternalSsh, isExternalCandidate, truncateUtf8, RULE_VERSION, projectObservedCommand } from '../lib/policy.js'
 
 test('classification: read-like commands are only signs, never a claim of no side effects', () => {
   for (const command of ['ls -la /home', 'cat /etc/os-release', 'ss -tuln', 'ros2 node list', 'echo ok']) {
@@ -110,6 +110,24 @@ test('P1.1 redaction: lowercase/mixed, quoting, whitespace, multiline, URI, JSON
   const o = redactText(ordinary); assert.equal(o.text, ordinary); assert.equal(o.redacted, false); assert.equal(o.truncated, false)
   const t = redactText('x'.repeat(9000)); assert.equal(t.truncated, true); assert.equal(t.redacted, false)
   const redOnly = redactText('token=secret'); assert.equal(redOnly.truncated, false)
+})
+
+test('local display projection masks login credentials while keeping ordinary host, path and command shape', () => {
+  const raw = [
+    `sshpass -p HUNTER_SECRET_01 ssh demo@host.example "pwd"`,
+    `ssh demo@host.example "curl -s -H 'Cookie: sid=COOKIE_SECRET_02; theme=dark' -H 'X-Api-Key: API_SECRET_03' -H 'Authorization: Bearer BEARER_SECRET_04' -u admin:USER_PASS_SECRET_05 --oauth2-bearer OAUTH_SECRET_06 -b COOKIE_JAR_SECRET_12 https://example.test/path?token=QUERY_SECRET_07"`,
+    `ssh demo@host.example "curl --user=USER_FLAG_SECRET_13 --cookie CLI_COOKIE_SECRET_14 https://example.test/second"`,
+    `ssh demo@host.example "redis-cli -a REDIS_SECRET_08 get key"`,
+    `ssh demo@host.example "export MY_COOKIE=ENV_COOKIE_SECRET_09 && git clone https://ghp_SECRETTOKEN0101010101@example.test/repo"`,
+    `ssh demo@host.example "MYSQL_PWD=DB_PASS_SECRET_15 mysql -u root -e status"`,
+    `ssh demo@host.example "python3 -c 'print(1)' --api-key CLI_SECRET_11"`,
+  ].join('\n')
+  const out = projectObservedCommand(raw).text
+  for (const secret of ['HUNTER_SECRET_01','COOKIE_SECRET_02','API_SECRET_03','BEARER_SECRET_04','USER_PASS_SECRET_05','OAUTH_SECRET_06','QUERY_SECRET_07','REDIS_SECRET_08','ENV_COOKIE_SECRET_09','SECRETTOKEN0101010101','DB_PASS_SECRET_15','CLI_SECRET_11','COOKIE_JAR_SECRET_12','USER_FLAG_SECRET_13','CLI_COOKIE_SECRET_14'])
+    assert.equal(out.includes(secret), false, secret)
+  for (const keep of ['demo@host.example','https://example.test/path','https://example.test/second','redis-cli','get key','git clone','python3 -c'])
+    assert.ok(out.includes(keep), keep)
+  assert.ok(out.includes('[REDACTED'))
 })
 
 test('P1.1 external tool analysis: only executable tool arguments, delete/modify impact inferred separately from unconfirmed result', () => {

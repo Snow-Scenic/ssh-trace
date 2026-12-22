@@ -99,3 +99,9 @@ test('P13 reload storage: bounded retry only for transient already-open; fresh h
   let orphanClosed=false,orphanCalls=0;const orphan={get(name){return orphanClosed?undefined:{close:async()=>{orphanClosed=true}}}};const recovered=await openStorageDomain({...orphan,async open(s){orphanCalls++;if(!orphanClosed)throw Object.assign(new Error('already-open'),{code:'already-open'});return {name:s.name,reclaimed:true}}},spec,{waitMs:300,intervalMs:5});assert.equal(recovered.domain.reclaimed,true);assert.equal(orphanClosed,true);assert.ok(orphanCalls>=2)
   const missing=await openStorageDomain(null,spec);assert.equal(missing.domain,null);assert.match(missing.reason,/不可用/)
 })
+
+test('DSH reports the loaded package version without exposing installation paths',()=>{
+  const report=publicCompatibility(assessCompatibility(ctxFull(),fullState()))
+  assert.equal(report.pluginVersion,manifest.version)
+  assert.equal(JSON.stringify(report).includes(root),false)
+})

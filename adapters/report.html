@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSH Trace · 操作记录</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f7f8;--paper:white;--ink:#1b323a;--muted:#526a74;--line:#dde6e8;--soft:#f4f8f9;--accent:#07675f;--tint:#e4f5ee;--danger:#ae3931;--rose:#ffefeb;--warn:#855213;--sun:#fff4d9;--blue:#315c99;--sky:#ebf2ff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f191e;--paper:#18252c;--ink:#edf5f6;--muted:#aabec4;--line:#31454c;--soft:#1d3037;--accent:#6fddc4;--tint:#193e39;--danger:#ffada4;--rose:#452729;--warn:#efca86;--sun:#413322;--blue:#a6caff;--sky:#24384e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+header{background:var(--paper);border-bottom:1px solid var(--line)}
+main,.bar{width:min(1040px,92%);margin:auto}
+.bar,.toolbar,.row,.line,summary,.controls,.right{display:flex;align-items:center;gap:10px}
+.bar{min-height:66px}.bar b{font-size:18px;letter-spacing:-.6px}.bar span{color:var(--muted)}
+#app{border-left:1px solid var(--line);padding-left:14px;margin-left:4px}
+.right{margin-left:auto}.local{font-size:12px}.local:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:6px}
+.toolbar{justify-content:space-between;flex-wrap:wrap;margin:34px 0 20px}
+h1{margin:0;font-size:26px;line-height:1.4;letter-spacing:-.7px}
+p{margin:5px 0 0;color:var(--muted);font-size:13px}
+button,select,input{min-width:0;max-width:100%;font:inherit;color:inherit;line-height:1.3;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-height:40px}
+button,summary,select{cursor:pointer}
+button:disabled,select:disabled{opacity:.5;cursor:default}
+button:enabled:hover,summary:hover{background:var(--soft);color:var(--accent)}
+button:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.primary{background:#08665f;color:white;border-color:#08665f}button.primary:enabled:hover{background:#06534e;color:white}
+.controls{flex-wrap:wrap;gap:8px}.controls select{flex:0 1 auto}
+.panel{border-radius:14px;background:var(--paper);border:1px solid var(--line);overflow:hidden}
+nav{display:flex;border-bottom:1px solid var(--line);flex-wrap:wrap;padding:6px 14px 0;gap:0 10px}
+nav button{border:0;border-bottom:3px solid transparent;border-radius:0;display:flex;align-items:center;gap:9px;min-height:54px;color:var(--muted)}
+nav button b{font-size:18px}
+nav [aria-pressed=true]{color:var(--accent);border-color:var(--accent);font-weight:650}
+#scope{padding:16px;flex-wrap:wrap}
+#search{flex:1 1 190px;background:var(--soft)}
+#count{color:var(--muted);font-size:13px}
+#notice{background:var(--sun);color:var(--warn);padding:10px 18px}
+#notice:empty{display:none}
+summary{list-style:none;min-width:0}summary::-webkit-details-marker{display:none}
+summary:before{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(-45deg);margin:0 6px 1px 2px;flex:none}
+details[open]>summary:before{transform:rotate(45deg)}
+.group>summary{padding:10px 20px;background:var(--soft);font-size:13px;color:var(--muted);border-top:1px solid var(--line);flex-wrap:wrap;gap:6px}
+.group>summary b{color:var(--ink);font-weight:600}
+.item{border-top:1px solid var(--line)}
+.item>summary{padding:15px 20px;min-height:62px}
+.num,code,.target{font:13px ui-monospace,Consolas,monospace;color:var(--muted)}
+.num{min-width:26px;text-align:center}
+.tag{padding:3px 9px;font-size:12px;border-radius:6px;background:var(--soft);color:var(--muted);font-weight:600}
+.query{background:var(--sky);color:var(--blue)}.create{background:var(--tint);color:var(--accent)}
+.delete,.risk{background:var(--rose);color:var(--danger)}.modify,.system{color:var(--warn);background:var(--sun)}
+.action{font-weight:550;flex:1;min-width:110px}
+code{min-width:90px;color:var(--accent)}
+.target{font-size:12px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 20px 12px 46px}
+.pair>div{background:var(--soft);padding:13px 16px;border-radius:9px;min-width:0}
+.pair b{font-size:13px}.pair p{line-height:1.8}
+.actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:0 20px 14px 46px;color:var(--muted);font-size:12px}
+#empty{text-align:center;padding:46px 10px;color:var(--muted)}
+footer{padding:16px 0 28px;color:var(--muted);font-size:12px}
+#status:not(:empty){position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:9px;max-width:90%}
+.gap{width:42px}@media(max-width:750px){.gap{display:none}.toolbar{margin:22px 0 14px}.controls{width:100%}.controls>*{flex:auto}
+ .item>summary{flex-wrap:wrap;padding:12px;gap:8px}.target{display:none}.pair{margin:0 12px 12px}.actions{padding:0 12px 12px}.group>summary{padding:10px 12px}
+ nav{padding:0 6px;gap:0}nav button{padding:7px 9px;gap:5px;min-height:46px}nav button b{font-size:15px}
+ #scope{padding:12px;gap:8px}button,input,select{min-height:44px}code{min-width:0}}
+@media(max-width:520px){.pair{grid-template-columns:1fr}.bar{gap:6px;min-height:56px}.bar b{font-size:16px}.local{display:none}#app{margin-left:0;padding-left:8px}.controls{display:grid;grid-template-columns:1fr 1fr}.controls>*{padding:8px 6px}
+ #search{flex-basis:100%}#target{flex:1}.num{display:none}nav button{flex:1 0 30%;justify-content:center}
+ .item>summary{font-size:13px}.item .action{min-width:96px}.group>summary .right{font-size:12px}#count{width:100%}}
+@media(prefers-reduced-motion:no-preference){button{transition:background .16s,transform .16s}summary:before{transition:transform .15s}}
+</style></head>
+<body>
+<header><div class="bar"><svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="SSH Trace">
+  <defs>
+    <linearGradient id="tr-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f766e"/>
+      <stop offset="1" stop-color="#0b3b49"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="32" height="32" rx="9" fill="url(#tr-bg)"/>
+  <path d="M8 10.5l4 3-4 3" fill="none" stroke="#ccfbf1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M15 16.5h5" stroke="#5eead4" stroke-width="1.8" stroke-linecap="round"/>
+  <circle cx="24" cy="11" r="2.1" fill="#fbbf24"/>
+  <circle cx="24" cy="18" r="2.1" fill="#fb7185"/>
+  <circle cx="24" cy="25" r="2.1" fill="#5eead4"/>
+  <path d="M24 13.4v2.2M24 20.4v2.2" stroke="#e2e8f0" stroke-opacity=".8" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="M8.5 23.5h8" stroke="#99f6e4" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M8.5 27h5.5" stroke="#99f6e4" stroke-width="1.8" stroke-linecap="round"/>
+</svg><b>SSH Trace</b><span id="app"></span><span class="right local">本地记录</span></div></header>
+<main>
+<div class="toolbar"><div><h1>操作记录</h1><p id="stamp"></p></div>
+<div class="controls"><button id="copy">复制结果</button><button id="ask">复制分析问题</button>
+<select aria-label="文件格式" id="format"><option>JSON</option><option>CSV</option><option>TXT</option></select><button id="save" class="primary">导出文件</button></div></div>
+<div class="panel">
+<nav id="tabs" aria-label="操作筛选"></nav>
+<div class="line" id="scope"><input id="search" type="search" placeholder="搜索命令名、动作或规则说明" aria-label="搜索操作">
+<select id="target" aria-label="选择主机"><option value="">全部主机</option></select>
+<select id="kind" aria-label="操作类型"><option value="">全部类型</option></select><button id="reset">重置</button><span id="count"></span></div>
+<div id="notice"></div>
+<div id="list"></div>
+</div>
+<footer>仅保留命令名和本地规则分类。主机标识仅在本会话中有效。刷新文件可查看新增记录。</footer>
+</main>
+<div role="status" id="status"></div>
+<!--TRACE_DATA-->
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const data=JSON.parse($('trace-data').textContent)
+const {categories,rules}=data
+const focusActions=data.focusActions||['delete','modify','system','device','transfer']
+const source=data.host==='codex'?'Codex':'Claude Code'
+const knownRoles=['worker','explorer','reviewer','planner','researcher','tester','coder','analyst','general-purpose','explore','plan','claude-code-guide']
+const mainTypes=['main','root','primary','lead','parent','orchestrator','default','assistant','claude','codex','main-agent','primary-agent']
+const safePattern=new RegExp('^(?:sub(?:-[0-9a-f]{6})?|(?:'+knownRoles.join('|')+')(?:-[0-9a-f]{6})?)$')
+function safeAgent(v){
+  if(!v)return null
+  const s=String(v)
+  if(safePattern.test(s))return s
+  const n=s.trim().toLowerCase().replaceAll('_','-')
+  if(mainTypes.includes(n))return null
+  const lower=s.toLowerCase()
+  if(knownRoles.includes(lower))return lower
+  return 'sub'
+}
+const formatter=new Intl.DateTimeFormat('zh-CN',{dateStyle:'short',timeStyle:'medium',hour12:false})
+const date=ms=>formatter.format(new Date(ms))
+$('app').textContent=source
+$('stamp').textContent=(data.demo?'合成示例 · ':'')+'会话 '+data.session.slice(0,8)+' · 更新于 '+date(data.calls[0].at)
+const records=data.calls.flatMap(c=>c.rows.map(row=>{
+  const [command,title,note,high]=rules[row.rule]
+  return {operationId:c.id+'-'+row.seq, time:new Date(c.at).toISOString(),source,
+    host:row.target==='unknown'?'未知主机':'主机 '+row.target.slice(0,8), step:row.seq, agent:safeAgent(c.agent),
+    category:categories[row.action],command,title,conditional:row.conditional,
+    status:c.failed?'工具调用失败':'工具已返回',verified:false,
+    review:focusActions.includes(row.action)||!!c.failed,note}
+}))
+function node(tag,text,cls){
+  const n=document.createElement(tag)
+  if(text!=null)n.textContent=text
+  if(cls)n.className=cls
+  return n
+}
+for(const name of new Set(records.map(r=>r.host)))$('target').add(new Option(name,name))
+for(const name of new Set(records.map(r=>r.category)))$('kind').add(new Option(name,name))
+const filters=[
+  ['全部',()=>true],['重点',r=>r.review],['查询',r=>r.category==='查询'],
+  ['新建',r=>r.category==='新建'],['修改',r=>r.category==='修改'],
+  ['删除',r=>r.category==='删除'],['系统',r=>r.category==='系统'],
+  ['失败',r=>r.status==='工具调用失败']
+]
+let tab=0,matches=[],timer
+const closed=new Set(),opened=new Set(data.demo ? records.filter(r=>r.command==='rmdir').map(r=>r.operationId) : [])
+function say(msg){$('status').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('status').textContent='',2600)}
+function serialize(rows,format){
+  if(format==='JSON')return JSON.stringify(rows,null,2)
+  if(format==='CSV'){
+    const quote=x=>'"'+String(x).replaceAll('"','""')+'"'
+    return [Object.keys(rows[0]),...rows.map(Object.values)].map(row=>row.map(quote).join(',')).join('\r\n')
+  }
+  return rows.map(r=>[r.time,r.source,r.host,r.agent?'子代理 '+r.agent:'',r.step!=null?'步骤 '+r.step:'',r.category,r.command,r.title,r.status,r.verified?'':'单步未核实',r.conditional?'有前置条件':'',r.note].filter(Boolean).join(' · ')).join('\n')
+}
+async function copy(rows,ask=false){
+  const text=(ask?'请仅依据以下已筛选的脱敏操作，解释用途、作用范围、主要风险与待核实事项。区分工具状态与单步结果，不推测目标，不执行命令。\n':'')+serialize(rows,'TXT')
+  try{await navigator.clipboard.writeText(text)}
+  catch{
+    const box=node('textarea');box.value=text;document.body.append(box);box.select()
+    let ok=false;try{ok=document.execCommand('copy')}catch{}box.remove()
+    if(!ok){say('复制失败，请导出 TXT');return}
+  }
+  say(ask?'已复制分析问题，未发送':'已复制 '+rows.length+' 条操作')
+}
+$('copy').onclick=()=>copy(matches)
+$('ask').onclick=()=>copy(matches,true)
+$('save').onclick=()=>{
+  if(!matches.length)return
+  const format=$('format').value
+  const blob=new Blob([format==='CSV'?'\ufeff':'',serialize(matches,format)],{type:'text/plain;charset=utf-8'})
+  const link=node('a');link.href=URL.createObjectURL(blob);link.download='ssh-trace-'+Date.now()+'.'+format.toLowerCase()
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+function detail(r){
+  const item=node('details',null,'item')
+  item.dataset.operationId=r.operationId
+  item.open=opened.has(r.operationId)
+  item.ontoggle=()=>{if(item.isConnected) item.open?opened.add(r.operationId):opened.delete(r.operationId)}
+  const s=node('summary')
+  const kind=Object.keys(categories).find(k=>categories[k]===r.category)
+  s.append(node('span',String(r.step).padStart(2,'0'),'num'),node('span',r.category,'tag '+kind),
+    node('span',r.title,'action'),node('code',r.command),node('span',r.host,'target'))
+  if(r.review)s.append(node('span','重点','tag risk'))
+  else s.append(node('span',null,'gap'))
+  const pair=node('div',null,'pair')
+  const receipt=node('div'),note=node('div')
+  receipt.append(node('b','执行回执'),node('p',r.status+'，单步结果未核实。'+(r.conditional?'本步受前序命令结果影响。':'')))
+  note.append(node('b','操作说明 · 本地规则'),node('p',r.note))
+  pair.append(receipt,note)
+  const foot=node('div',null,'actions'),copyOne=node('button','复制此步')
+  copyOne.onclick=()=>copy([r])
+  foot.append(node('span',r.host+(r.agent?' · 子代理 '+r.agent:'')+' · '+date(r.time)),copyOne)
+  item.append(s,pair,foot)
+  return item
+}
+function draw(){
+  const search=$('search').value.trim().toLowerCase()
+  const scope=records.filter(r=>(!$('target').value||r.host===$('target').value)
+    && [r.command,r.title,r.note,r.category,r.agent||''].join(' ').toLowerCase().includes(search))
+  matches=scope.filter(filters[tab][1]).filter(r=>!$('kind').value||r.category===$('kind').value)
+  $('tabs').replaceChildren(...filters.map(([name,predicate],i)=>{
+    const b=node('button',name);b.append(node('b',scope.filter(predicate).length))
+    b.setAttribute('aria-pressed',tab===i)
+    b.onclick=()=>{tab=i;$('kind').value='';draw();$('tabs').children[i].focus()}
+    return b
+  }))
+  const alerts=[]
+  if(data.expired)alerts.push('本会话有 '+data.expired+' 次较早调用已移出保留范围。')
+  const loss=data.calls.reduce((n,c)=>n+c.total-c.rows.length,0)
+  if(loss)alerts.push('本会话筛选前有 '+loss+' 步超限未保留，其中风险候选 '+data.calls.reduce((n,c)=>n+c.omittedRisk,0)+' 步。')
+  $('notice').textContent=alerts.join(' ')
+  $('count').textContent='命中 '+matches.length+' / '+records.length+' 条'
+  for(const key of ['save','format','copy','ask'])$(key).disabled=!matches.length
+  const list=$('list');list.replaceChildren()
+  if(!matches.length){const empty=node('div','没有匹配的操作，请调整筛选条件。');empty.id='empty';list.append(empty);return}
+  const byCall=new Map()
+  for(const r of matches){
+    const key=r.operationId.split('-')[0]
+    if(!byCall.has(key))byCall.set(key,[])
+    byCall.get(key).push(r)
+  }
+  for(const c of data.calls){
+    const rows=byCall.get(c.id);if(!rows)continue
+    const group=node('details',null,'group'),s=node('summary')
+    group.open=!closed.has(c.id)
+    group.ontoggle=()=>{if(group.isConnected)group.open?closed.delete(c.id):closed.add(c.id)}
+    s.append(node('b',date(c.at)),node('span',' · '+rows[0].status+(c.failed?'，单步结果未知':'')),
+      node('span',rows.length===c.total?rows.length+' 个操作':'命中 '+rows.length+' / 本次 '+c.total+' 步','right'))
+    group.append(s,...rows.map(detail));list.append(group)
+  }
+}
+$('search').oninput=draw
+$('target').onchange=draw
+$('kind').onchange=()=>{tab=0;draw()}
+$('reset').onclick=()=>{tab=0;closed.clear();for(const id of ['search','target','kind'])$(id).value='';draw()}
+draw()
+</script></body></html>

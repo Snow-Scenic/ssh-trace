@@ -88,11 +88,29 @@ test('focus/delete/modify/failure counts and filters share scope/search; unknown
   ]
   for (const r of rows) await service.request(r)
   let s = service.getSnapshot({ rootSessionId: 'root' })
-  assert.deepEqual(s.counts, { all: 6, focus: 3, delete: 1, modify: 1, failure: 1, unconfirmed: 6 })
+  assert.deepEqual(s.counts, { all: 6, focus: 3, delete: 1, modify: 1, system: 0, failure: 1, unconfirmed: 6 })
   assert.equal(service.getSnapshot({ rootSessionId: 'root', filter: 'focus', includeUnknownScripts: true }).total, 4)
   assert.equal(service.getSnapshot({ rootSessionId: 'root', filter: 'focus', includeUnknownScripts: false }).items.some(r => r.traceId === rows[0].traceId), false)
   assert.equal(service.getSnapshot({ rootSessionId: 'root', search: 'sed', filter: 'delete' }).total, 0)
   assert.equal(service.getSnapshot({ rootSessionId: 'root', search: 'ros', filter: 'failure' }).total, 1)
+  service.stopped = true
+})
+
+test('system filter and counts cover call tags and expanded operations', async () => {
+  const { service } = makeService({})
+  await service.request(field('svc', { primary: 'system', tags: ['system'] }))
+  await service.request(field('multi', { primary: 'query', tags: ['query'], operations: [
+    { operationId: 'tr_multi:op:0', operationSeq: 0, summary: 'chmod 755 file', primary: 'system', tags: ['system'], phase: 'completed' },
+    { operationId: 'tr_multi:op:1', operationSeq: 1, summary: 'ls -la', primary: 'query', tags: ['query'], phase: 'completed' },
+  ] }))
+  const calls = service.getSnapshot({ rootSessionId: 'root', filter: 'system' })
+  assert.equal(calls.total, 1)
+  assert.equal(calls.counts.system, 1)
+  const ops = service.getSnapshot({ rootSessionId: 'root', view: 'operations', filter: 'system' })
+  assert.equal(ops.counts.all, 3)
+  assert.equal(ops.counts.system, 2)
+  assert.equal(ops.total, 2)
+  assert.ok(ops.items.every(r => r.primary === 'system'))
   service.stopped = true
 })
 

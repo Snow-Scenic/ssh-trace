@@ -1,4 +1,4 @@
-/** SSH Trace Host half: managed ssh_exec, persistent trace service, passive observers and owner-only RPC. */
+/** SSH Trace Host half: persistent trace service, passive observers, owner-only tools and RPC. */
 import { performance } from 'node:perf_hooks'
 import { z } from 'zod'
 import { sshTraceDomainSpec, TraceRecordSchema, makeTraceId } from './lib/schema.js'
@@ -17,10 +17,9 @@ export const name = 'ssh-trace'
 export const inject = []
 
 const CHANNEL = '/ssh-trace'
-const TOOL_NAME = 'ssh_exec'
 const iso = () => new Date().toISOString()
 function sanitizeQuery(q) {
-  const allowedFilter = new Set(['all', 'focus', 'delete', 'modify', 'failure', 'query', 'create'])
+  const allowedFilter = new Set(['all', 'focus', 'delete', 'modify', 'failure', 'query', 'create', 'system'])
   return {
     scope: q.scope === 'device' ? 'device' : 'task', rootSessionId: typeof q.rootSessionId === 'string' ? q.rootSessionId.slice(0, 160) : null,
     taskRootId: typeof q.taskRootId === 'string' ? q.taskRootId.slice(0, 160) : null,
@@ -40,62 +39,6 @@ function sanitizeQuery(q) {
     knownAiRevisions: q.knownAiRevisions && typeof q.knownAiRevisions === 'object' && !Array.isArray(q.knownAiRevisions) ? Object.fromEntries(Object.entries(q.knownAiRevisions).slice(0, 200000).filter(([k,v]) => typeof k === 'string' && k.length <= 100 && Number.isInteger(v) && v >= 0).map(([k,v]) => [k, v])) : null,
     offset: Math.max(0, Math.min(100000, Number(q.offset) || 0)), limit: Math.max(1, Math.min(200, Number(q.limit) || 200)),
   }
-}
-
-function normalizeProfiles(raw, logger) {
-  if (!Array.isArray(raw)) return []
-  const out = []
-  const seen = new Set()
-  for (const item of raw) {
-    if (!item || typeof item !== 'object') continue
-    const id = String(item.id || '').trim()
-    if (!/^[A-Za-z0-9][A-Za-z0-9_.-]{0,31}$/.test(id)) { logger?.warn?.(`[ssh-trace] ignoring profile with invalid id`); continue }
-    if (seen.has(id)) { logger?.warn?.(`[ssh-trace] ignoring duplicate profile id ${id}; the first definition is kept`); continue }
-    seen.add(id)
-    const host = String(item.host || '').trim()
-    const username = String(item.username || '').trim()
-    const port = Number.isInteger(Number(item.port)) ? Number(item.port) : 22
-    const key = String(item.hostKeySha256 || '').replace(/^sha256:/i, '').replace(/[^0-9a-f]/gi, '').toLowerCase()
-    if (!host || !username || port < 1 || port > 65535 || key.length !== 64) { logger?.warn?.(`[ssh-trace] ignoring profile ${id}: missing host/user or a valid pinned SHA-256 host key`); continue }
-    if (item.password || item.privateKey || item.passphrase) { logger?.warn?.(`[ssh-trace] ignoring inline secret fields for profile ${id}; use credential references`); continue }
-    out.push({
-      id, label: String(item.label || id).slice(0, 80), host, port, username, hostKeySha256: key,
-      passwordRef: typeof item.passwordRef === 'string' ? item.passwordRef : null,
-      privateKeyRef: typeof item.privateKeyRef === 'string' ? item.privateKeyRef : null,
-      passphraseRef: typeof item.passphraseRef === 'string' ? item.passphraseRef : null,
-      connectTimeoutMs: Number(item.connectTimeoutMs) > 0 ? Number(item.connectTimeoutMs) : 10000,
-    })
-  }
-  return out
-}
-
-async function resolveCredential(ctx, ref) {
-  if (!ref) return undefined
-  const credentials = ctx.get?.('credentials')
-  if (credentials && typeof credentials.resolve === 'function') {
-    const hit = await credentials.resolve(ref)
-    return hit?.value
-  }
-  return process.env[ref]
-}
-
-function errorResult(traceId, summary, durationMs = 0, status = 'error') {
-  return { ok: false, status, stdout: '', stderr: '', truncated: false, durationMs: Math.max(0, durationMs), traceId, resultSummary: summary, error: summary }
-}
-
-function findCallSeq(agent, callId) {
-  try {
-    const events = typeof agent?.session?.snapshotEvents === 'function' ? agent.session.snapshotEvents() : agent?.session?.events
-    if (!Array.isArray(events)) return null
-    for (let i = events.length - 1; i >= Math.max(0, events.length - 400); i--) {
-      const e = events[i]
-      if (!e) continue
-      if (e.type === 'tool/call' && String(e.data?.callId) === callId) return Number.isInteger(e.seq) ? e.seq : null
-      if (e.type === 'tool/ptc-dispatch-start' && String(e.data?.subCallId) === callId) return Number.isInteger(e.seq) ? e.seq : null
-      if (e.type === 'tool/result' && String(e.data?.callId) === callId) break
-    }
-  } catch {}
-  return null
 }
 
 async function registerProjection(ctx, logger) {
@@ -155,8 +98,6 @@ export async function apply(ctx, config = {}) {
   // subscriptions and storage handle before this one opens anything; Cordis cleanup remains idempotent too.
   const LEASE_KEY = Symbol.for('@local/dsh-ssh-trace/host-activation')
   try { if (typeof globalThis[LEASE_KEY] === 'function') await globalThis[LEASE_KEY]() } catch (error) { logger.warn?.(`[ssh-trace] previous activation cleanup deferred: ${error?.message || error}`) }
-  let toolsService = null
-  try { toolsService = ctx.get?.('tools') || null } catch { toolsService = null }
   const detectedVersion = runtimeVersionFrom(ctx)
   const compatState = { hostVersion: detectedVersion === 'unknown' ? installedRuntimeVersion() : detectedVersion, storageAvailable: false, storageError: null, tools: {}, toolErrors: {}, reminderAvailable: false, reminderError: null, projectionAvailable: false, projectionError: null, now: () => Date.now() }
   let domain = null
@@ -207,34 +148,67 @@ export async function apply(ctx, config = {}) {
   compatState.projectionAvailable = Boolean(projection)
   if (!projection) compatState.projectionError = 'sessionProjections.register 不可用或注册失败'
 
-  let disposeSearchTool = null
-  let disposeAnnotateTool = null
-  let disposeEvidence = null
-  let disposeTurnAnnotate = null
-  const registerOne = (key, assign, factory) => {
-    try {
-      if (typeof toolsService?.register !== 'function') throw new Error('tools.register unavailable')
-      const d = factory()
-      assign(d)
-      compatState.tools[key] = true
-      if (typeof d === 'function') ctx.effect?.(() => d)
-    } catch (error) {
-      compatState.tools[key] = false
-      compatState.toolErrors[key] = String(error?.message || error).slice(0, 180)
-      logger.warn?.(`[ssh-trace] optional tool ${key} unavailable: ${error?.message || error}`)
+  let released = false, rpcRegistered = false, detachTools = null
+  const refreshCapabilities = () => {
+    const available = Boolean(compatState.reminderAvailable && compatState.tools.evidence && compatState.tools.turnAnnotate)
+    ai.setCapability({
+      available,
+      reason: available ? null : !compatState.reminderAvailable
+        ? (compatState.reminderError || 'agent/pre-step unavailable') : 'AI evidence/annotate tool unavailable',
+    })
+    service.compatibility = assessCompatibility(ctx, { ...compatState, observerChannels: observer.channels, rpcAvailable: rpcRegistered })
+  }
+
+  // A packaged plugin can activate before the host's registry. Keep storage and observation
+  // independent, but give each tools provider its own registrations and cleanup scope.
+  const attachTools = scope => {
+    if (released) return
+    const registry = scope.get?.('tools') ?? scope.tools
+    if (typeof registry?.register !== 'function') return
+    detachTools?.()
+    const disposers = []
+    compatState.tools = {}
+    compatState.toolErrors = {}
+    delete compatState.toolsError
+    const dispose = () => {
+      if (detachTools !== dispose) return
+      detachTools = null
+      compatState.tools = {}
+      compatState.toolErrors = {}
+      for (const fn of disposers.splice(0)) {
+        try { fn() } catch { logger.warn?.('[ssh-trace] tool cleanup failed') }
+      }
+      if (!released) refreshCapabilities()
     }
+    detachTools = dispose
+    scope.effect(() => dispose, 'ssh-trace: optional tools')
+    const factories = {
+      historySearch: () => createHistorySearchDefinition(ctx, service, logger).definition,
+      manualAnnotate: () => createAnnotateDefinition(ctx, service, ai, logger).definition,
+      evidence: () => turnSummary.definitionEvidence(),
+      turnAnnotate: () => turnSummary.definitionAnnotate(),
+    }
+    for (const [key, factory] of Object.entries(factories)) {
+      try {
+        const unregister = registry.register(factory())
+        if (typeof unregister === 'function') disposers.push(unregister)
+        compatState.tools[key] = true
+      } catch (error) {
+        compatState.tools[key] = false
+        compatState.toolErrors[key] = String(error?.message || error).slice(0, 180)
+        logger.warn?.(`[ssh-trace] optional tool ${key} unavailable`)
+      }
+    }
+    refreshCapabilities()
   }
-  if (typeof toolsService?.register === 'function') {
-    registerOne('historySearch', d => { disposeSearchTool = d }, () => toolsService.register(createHistorySearchDefinition(ctx, service, logger).definition))
-    registerOne('manualAnnotate', d => { disposeAnnotateTool = d }, () => toolsService.register(createAnnotateDefinition(ctx, service, ai, logger).definition))
-    registerOne('evidence', d => { disposeEvidence = d }, () => toolsService.register(turnSummary.definitionEvidence()))
-    registerOne('turnAnnotate', d => { disposeTurnAnnotate = d }, () => toolsService.register(turnSummary.definitionAnnotate()))
-  } else {
-    for (const key of ['historySearch','manualAnnotate','evidence','turnAnnotate']) compatState.tools[key] = false
-    compatState.toolsError = 'tools.register unavailable'
-    logger.warn?.('[ssh-trace] tools service unavailable; local RPC and observation remain active')
+  refreshCapabilities()
+  try {
+    if (typeof ctx.inject === 'function') ctx.inject(['tools'], attachTools)
+    else attachTools(ctx)
+  } catch {
+    compatState.toolsError = 'tools service unavailable'
+    refreshCapabilities()
   }
-  let rpcRegistered = false
   const registerRpc = () => ctx.inject(['connection'], (scope) => {
     try {
       if (typeof scope.connection?.rpc?.handle !== 'function') throw new Error('connection.rpc.handle unavailable')
@@ -307,14 +281,11 @@ export async function apply(ctx, config = {}) {
         }
       })
       rpcRegistered = true
-      service.compatibility = assessCompatibility(ctx, { ...compatState, observerChannels: observer.channels, rpcAvailable: rpcRegistered })
+      refreshCapabilities()
     } catch (error) { compatState.rpcError = String(error?.message || error).slice(0, 180); logger.warn?.(`[ssh-trace] cannot register RPC: ${error?.message || error}`) }
   })
   try { if (typeof ctx.inject !== 'function') throw new Error('ctx.inject unavailable'); registerRpc() } catch (error) { compatState.rpcError = String(error?.message || error).slice(0, 180); logger.warn?.(`[ssh-trace] cannot register RPC: ${error?.message || error}`) }
-  const aiCapability = { available: Boolean(compatState.reminderAvailable && compatState.tools.evidence && compatState.tools.turnAnnotate), reason: !compatState.reminderAvailable ? (compatState.reminderError || 'agent/pre-step unavailable') : (!compatState.tools.evidence || !compatState.tools.turnAnnotate) ? 'AI evidence/annotate tool unavailable' : null }
-  ai.capability = aiCapability
-  service.compatibility = assessCompatibility(ctx, { ...compatState, observerChannels: observer.channels, rpcAvailable: rpcRegistered })
-  let released = false
+  refreshCapabilities()
   const release = async () => {
     if (released) return
     released = true
@@ -322,10 +293,7 @@ export async function apply(ctx, config = {}) {
     try { stopPreStep?.() } catch {}
     try { ai.dispose() } catch {}
     try { stopObserver?.() } catch {}
-    try { disposeSearchTool?.() } catch {}
-    try { disposeAnnotateTool?.() } catch {}
-    try { disposeEvidence?.() } catch {}
-    try { disposeTurnAnnotate?.() } catch {}
+    detachTools?.()
     try { await projection?.dispose?.() } catch {}
     try { await service.dispose() } catch {}
     if (service.domain) {
@@ -338,4 +306,4 @@ export async function apply(ctx, config = {}) {
   return undefined
 }
 
-export const __testing = { normalizeProfiles, errorResult, isFocusRecord, TraceRecordSchema, assessCompatibility, sanitizeQuery }
+export const __testing = { isFocusRecord, TraceRecordSchema, assessCompatibility, sanitizeQuery }

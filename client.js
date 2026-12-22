@@ -8,44 +8,24 @@ window.__ModuleLoader__.load({
     const ID = '@local/dsh-ssh-trace', KIND = 'ssh-trace', NS = 'sshTrace', CHANNEL = '/ssh-trace'
 
     const zh = {
-      title: 'SSH Trace', guide: '回看受管 SSH 调用、危险迹象与可选 AI 解读', scope: '查看范围', scopeTask: '本次任务', scopeDevice: '设备历史', allDevices: '全部设备', date: '日期', allDates: '全部日期',
-      search: '搜索命令、路径或来源', searchLabel: '搜索记录', ai: 'AI 解读', aiOff: '仅显示本地规则 · 开启后将使用当前模型和额度', aiSim: '模拟开启后新增的记录 · 不调用真实付费模型', aiOn: '仅分析开启后新结算的脱敏记录 · 使用当前会话模型，额外消耗 token', aiUnavailable: 'AI 解读不可用', aiWorking: '正在切换…',
-      filters: '快速筛选', all: '全部', focus: '重点', delete: '删除', modify: '修改', failure: '失败', includeUnknown: '包含内部影响未知的脚本', unconfirmed: '目标未确认',
-      today: '今天', rulesOff: '仅显示本地规则', loading: '正在加载 SSH Trace…', loadingMore: '正在加载更多…', loadMore: '加载更多', retry: '重试', empty: '没有匹配的记录', emptyHint: '只有通过受管 ssh_exec 或观察器识别的调用才会出现。',
-      readFailed: '历史记录读取失败。', refreshError: '刷新失败，仍显示上次成功的快照。', requestFailed: 'SSH Trace 请求失败', loadMoreFailed: '加载更多失败，请重试。', noMore: '已到末尾',
-      expand: '展开记录', collapse: '收起记录', newRecords: '条新记录', newFocus: '条重点', sinceUnread: '上次查看后新增', amongFocus: '其中重点', seeNewFocus: '查看新增重点', exitDelta: '退出新增重点', markRead: '标为已读', viewingDelta: '正在查看上次查看后的新增重点', markReadDone: '已记录本次查看位置', markReadFailed: '查看位置保存失败。',
-      statusRequested: '已请求', statusDispatching: '派发中', statusToolRunning: '工具执行中', statusAccepted: '执行中', statusWaitingExit: '等待退出状态', statusDispatched: '已派发', statusCompleted: '已返回', statusFailed: '失败', statusTimeout: '超时', statusCancelled: '已取消', statusCancelledUnknown: '已取消 · 远端未知', statusUndispatched: '未派发', statusUnknown: '结果未知', statusDispatchUnknown: '派发情况未知',
-      tagQuery: '查询', tagRun: '运行', tagCreate: '疑似新增', tagModify: '疑似修改', tagDelete: '疑似删除', tagSystem: '疑似系统变更', tagDevice: '可能影响设备', internalUnknown: '内部影响未知',
-      result: '执行结果', basis: '判断依据', source: '来源', purpose: '用途', risk: '风险', knownEffect: '已知效果', technical: '技术详情', aiBadge: 'AI 解读', simulated: '模拟结果', real: '当前会话模型',
-      riskLow: '低风险', riskMedium: '中风险', riskHigh: '高风险', riskUnknown: '无法判断', aiQueued: '排队中', aiAnalyzing: '分析中', aiFailed: '解读未完成', aiSkipped: '未分析', aiBasedOnOld: '解读基于之前的回执', aiGeneratedAt: '生成于', aiWhy: '原因', aiUsageUnknown: '模型未返回 usage，仅显示调用次数',
-      detailCommand: '脱敏命令', detailTarget: '目标', detailCwd: '工作目录', detailSource: '来源可信度', detailSession: '会话', detailCall: '调用标识', detailRule: '规则版本', detailExit: '退出码 / 信号', detailDuration: '耗时', detailSummary: '结果摘要', detailHost: '宿主结果', detailSsh: 'SSH 回执', detailPhase: '记录阶段', detailMissing: '缺失证据', notObtained: '未获取', none: '无', truncated: '过长已截断', redacted: '敏感片段已遮盖', copyCall: '复制调用标识', copied: '已复制', original: '查看原始对话', openSource: '打开来源会话', sourceUnavailable: '来源会话不可用', openFailed: '未能打开来源会话', sourceNote: '宿主仅支持打开来源会话；请用调用标识和时间定位。',
-      localTime: '本地时间', channelDirect: 'SSH 直连', channelNative: '原生远程调用', channelExternal: '外部 SSH 候选', channelPtc: 'PTC 子调用', confidenceLikely: '疑似 · 启发式', confidenceHeuristic: '启发式', confidenceDirect: '插件执行回执', confidenceNative: '宿主执行主机', targetPending: '尚未观察到 SSH 操作', notSent: '命令未发送', unknownScript: '内部影响未知', trueWord: '是', falseWord: '否',
-      settings: '覆盖与设置', close: '收起设置', coverageTitle: '覆盖详情', coverageDirect: '插件 ssh_exec', coverageNative: '原生远程执行工具', coverageSub: '本地子代理', coveragePtc: 'PTC 嵌套', coverageExt: '外部 SSH', covConfigured: '已配置', covNotConfigured: '未配置', covBest: '尽力观察', covHeuristic: '仅启发式', covGaps: '观察缺口', covNoGaps: '未报告监听缺口', covStorage: '本地记录库', covOpened: '已打开', covUnavailable: '不可用', covNativeUnavailable: '宿主未挂载官方远端执行主机', covDegraded: '记录不完整', covPending: '待补写', covLost: '已知丢失', covHalted: '已停止重试', retention: '本地留存', days: '天', maxRecords: '最多终态记录', stored: '已存', omitted: '保留期已清理', clearTitle: '清除历史', clearHistory: '清除 SSH Trace 历史…', clearHint: '只清除确认时已结束的 SSH Trace 插件记录；执行中的调用和其他 DSH 数据保留。', clearConfirm: '确认清除已结束的 SSH Trace 历史？DSH 对话和其他插件不会被修改。', clearYes: '确认清除', cancel: '取消', clearDone: '已清除 {n} 条 SSH Trace 历史', clearFailed: '清除 SSH Trace 历史失败。',
-      devicesTitle: '设备配置（只读）', devicesHint: '设置页不回显秘密，也不直接改写配置。', devicesEmpty: '当前未配置 SSH 设备 profile。', deviceCredential: '连接凭据', credConfigured: '已配置', credNotConfigured: '未配置或引用尚未解析', deviceVerified: '最近连接校验', neverVerified: '尚无已验证连接', verifiedAt: '校验通过', fingerprint: '固定主机指纹', fingerprintFormat: '格式：SHA-256 十六进制（64 位 hex）。OpenSSH 常见的 SHA256:Base64 不是此格式，请勿直接粘贴。', devicePort: '端口', deviceUser: '用户名', deviceId: '设备 ID',
-      configGuide: '设备配置指引', guide1: '在 DSH 的 @local/dsh-ssh-trace 插件配置中维护 profiles；每个设备需要唯一 id、label、host、port、username 和 hostKeySha256。', guide2: '把口令或私钥存进 DSH credentials，并用 passwordRef / privateKeyRef / passphraseRef 引用名称；不要把秘密写进 profiles、命令或本插件设置。', guide3: 'hostKeySha256 使用 64 位十六进制 SHA-256。首次校验请使用隔离测试端或已核实的主机公钥，本插件设置页不会主动连接设备。', guide4: '设备改名请保留同一 id；历史记录保存当时的别名快照。重复 id 会被拒绝，当前设置交互仅提供只读状态。',
-      aiSettings: 'AI 解读状态', provider: '提供方', model: '模型', budget: '本任务调用预算', callsUsed: '已调用', maxPerTask: '每任务上限', tokensKnown: '真实用量', inputTokens: '输入 token', outputTokens: '输出 token', aiRouteReason: '不可用原因', aiScopeNote: '按根任务开启，覆盖可归属的子代理；设备历史共用当前任务的开关。默认关闭，只处理开启后发起且已结算的新记录，每条最多自动分析一次。', aiPrivacyNote: '只发送脱敏后的必要字段（命令、规则依据、状态、退出码与有界结果摘要）；不发送凭据或完整输出，不挂工具。', aiCostNote: '费用提示：每次最多 {n} 输出 token、超时 {ms} 毫秒；这不等同于总费用上限。真实计费以模型提供方为准。',
-      shown: '显示', of: '/', recordsUnit: '条', recordedFooter: '仅观察宿主已提供事件，未观察或无法归属的操作留有缺口', unconfiguredFooter: '未配置 SSH 设备 · 仅观察识别到的调用', addedBanner: '新增', seeAdded: '查看新增',
-      phaseRequested: 'requested', phaseDispatched: 'dispatched', phaseAccepted: 'accepted', phaseCompleted: 'completed', phaseFailed: 'failed', phaseUnknown: 'unknown', phaseTimeout: 'timeout', phaseCancelled: 'cancelled', phaseUndispatched: 'undispatched', noOutput: '无输出',
+      title: 'SSH Trace', guide: '回看受管 SSH 调用、危险迹象与可选 AI 解读', scope: '查看范围', search: '搜索命令、路径或来源', searchLabel: '搜索记录', ai: 'AI 解读', aiOff: '仅显示本地规则 · 开启后将使用当前模型和额度', aiSim: '模拟开启后新增的记录 · 不调用真实付费模型',
+      aiOn: '仅分析开启后新结算的脱敏记录 · 使用当前会话模型，额外消耗 token', aiUnavailable: 'AI 解读不可用', allDevices: '全部设备', unconfirmed: '目标未确认', loading: '正在加载 SSH Trace…', loadingMore: '正在加载更多…', loadMore: '加载更多', retry: '重试', empty: '没有匹配的记录',
+      readFailed: '历史记录读取失败。', refreshError: '刷新失败，仍显示上次成功的快照。', requestFailed: 'SSH Trace 请求失败', loadMoreFailed: '加载更多失败，请重试。', noMore: '已到末尾', newRecords: '条新记录', seeNewFocus: '查看新增重点',
+      exitDelta: '退出新增重点', markRead: '标为已读', markReadDone: '已记录本次查看位置', markReadFailed: '查看位置保存失败。', viewingDelta: '正在查看上次查看后的新增重点',
+      targetPending: '尚未观察到 SSH 操作', shown: '显示', of: '/', recordsUnit: '条', recordedFooter: '仅观察宿主已提供事件，未观察或无法归属的操作留有缺口', unconfiguredFooter: '未配置 SSH 设备 · 仅观察识别到的调用',
+      omitted: '保留期已清理', clearDone: '已清除 {n} 条 SSH Trace 历史',
     }
     const en = {
-      title: 'SSH Trace', guide: 'Review managed SSH calls, attention-worthy signs and optional AI interpretation', scope: 'Scope', scopeTask: 'This task', scopeDevice: 'Device history', allDevices: 'All devices', date: 'Date', allDates: 'All dates',
-      search: 'Search commands, paths or sources', searchLabel: 'Search records', ai: 'AI analysis', aiOff: 'Local rules only · turning on uses the current model quota', aiSim: 'Simulated for new settled records · no real paid model call', aiOn: 'New settled redacted records only · current session model, extra tokens', aiUnavailable: 'AI analysis unavailable', aiWorking: 'Switching…',
-      filters: 'Quick filters', all: 'All', focus: 'Focus', delete: 'Delete', modify: 'Modify', failure: 'Failure', includeUnknown: 'Include scripts with unknown internal impact', unconfirmed: 'Target unconfirmed',
-      today: 'Today', rulesOff: 'Local rules only', loading: 'Loading SSH Trace…', loadingMore: 'Loading more…', loadMore: 'Load more', retry: 'Retry', empty: 'No matching records', emptyHint: 'Only managed ssh_exec calls or calls identified by observers appear here.',
-      readFailed: 'History could not be read.', refreshError: 'Refresh failed; showing the last successful snapshot.', requestFailed: 'SSH Trace request failed', loadMoreFailed: 'Could not load more. Try again.', noMore: 'End of list',
-      expand: 'Expand record', collapse: 'Collapse record', newRecords: 'new records', newFocus: 'focus', sinceUnread: 'Since last view:', amongFocus: 'of which focus', seeNewFocus: 'See new focus', exitDelta: 'Exit new focus', markRead: 'Mark read', viewingDelta: 'Showing newly attention-worthy items since your last view', markReadDone: 'View position saved', markReadFailed: 'Could not save view position.',
-      statusRequested: 'Requested', statusDispatching: 'Dispatching', statusToolRunning: 'Tool running', statusAccepted: 'Running', statusWaitingExit: 'Awaiting exit status', statusDispatched: 'Dispatched', statusCompleted: 'Returned', statusFailed: 'Failed', statusTimeout: 'Timed out', statusCancelled: 'Cancelled', statusCancelledUnknown: 'Cancelled · remote unknown', statusUndispatched: 'Not dispatched', statusUnknown: 'Result unknown', statusDispatchUnknown: 'Dispatch unknown',
-      tagQuery: 'Query', tagRun: 'Run', tagCreate: 'Possible create', tagModify: 'Suspected modify', tagDelete: 'Suspected delete', tagSystem: 'Possible system change', tagDevice: 'May affect device', internalUnknown: 'Internal impact unknown',
-      result: 'Outcome', basis: 'Basis', source: 'Source', purpose: 'Purpose', risk: 'Risk', knownEffect: 'Known effect', technical: 'Technical details', aiBadge: 'AI analysis', simulated: 'Simulated result', real: 'Current session model',
-      riskLow: 'Low risk', riskMedium: 'Medium risk', riskHigh: 'High risk', riskUnknown: 'Unknown', aiQueued: 'Queued', aiAnalyzing: 'Analysing', aiFailed: 'Analysis incomplete', aiSkipped: 'Not analysed', aiBasedOnOld: 'Based on an earlier receipt', aiGeneratedAt: 'Generated', aiWhy: 'Reason', aiUsageUnknown: 'No usage reported; showing call count only',
-      detailCommand: 'Redacted command', detailTarget: 'Target', detailCwd: 'Working directory', detailSource: 'Source confidence', detailSession: 'Session', detailCall: 'Call identifier', detailRule: 'Rule version', detailExit: 'Exit / signal', detailDuration: 'Duration', detailSummary: 'Result summary', detailHost: 'Host result', detailSsh: 'SSH receipt', detailPhase: 'Record phase', detailMissing: 'Missing evidence', notObtained: 'Not obtained', none: 'None', truncated: 'truncated (too long)', redacted: 'sensitive fragment redacted', copyCall: 'Copy call identifier', copied: 'Copied', original: 'View original conversation', openSource: 'Open source session', sourceUnavailable: 'Source session unavailable', openFailed: 'Could not open source session', sourceNote: 'The host only supports opening the source session; use the call identifier and time to locate it.',
-      localTime: 'Local time', channelDirect: 'SSH direct', channelNative: 'Native remote tool', channelExternal: 'External SSH candidate', channelPtc: 'PTC sub-call', confidenceLikely: 'likely · heuristic', confidenceHeuristic: 'heuristic', confidenceDirect: 'plugin executor receipt', confidenceNative: 'host exec-host', targetPending: 'Target unconfirmed', notSent: 'command not sent', unknownScript: 'unknown internal impact', trueWord: 'yes', falseWord: 'no',
-      settings: 'Coverage & settings', close: 'Hide settings', coverageTitle: 'Coverage details', coverageDirect: 'Plugin ssh_exec', coverageNative: 'Native remote tools', coverageSub: 'Local subagents', coveragePtc: 'PTC nesting', coverageExt: 'External SSH', covConfigured: 'configured', covNotConfigured: 'not configured', covBest: 'best effort', covHeuristic: 'heuristic only', covGaps: 'Observer gaps', covNoGaps: 'No observer gaps reported', covStorage: 'Local store', covOpened: 'opened', covUnavailable: 'unavailable', covNativeUnavailable: 'Official remote exec-host is not mounted', covDegraded: 'Recording incomplete', covPending: 'pending writes', covLost: 'known lost', covHalted: 'Retries halted', retention: 'Local retention', days: 'days', maxRecords: 'terminal records max', stored: 'stored', omitted: 'omitted by retention', clearTitle: 'Clear history', clearHistory: 'Clear SSH Trace history…', clearHint: 'Only terminal SSH Trace plugin rows at confirmation time are cleared; active calls and other DSH data remain.', clearConfirm: 'Clear finished SSH Trace history? DSH conversations and other plugins stay unchanged.', clearYes: 'Clear now', cancel: 'Cancel', clearDone: 'Cleared {n} SSH Trace rows', clearFailed: 'Could not clear SSH Trace history.',
-      devicesTitle: 'Device configuration (read-only)', devicesHint: 'Secrets are not displayed and configuration is not rewritten here.', devicesEmpty: 'No SSH device profiles are configured.', deviceCredential: 'Connection credential', credConfigured: 'configured', credNotConfigured: 'not configured or reference not resolved', deviceVerified: 'Last connection verification', neverVerified: 'No verified connection yet', verifiedAt: 'Verified at', fingerprint: 'Pinned host fingerprint', fingerprintFormat: 'Format: SHA-256 hexadecimal (64 hex digits). OpenSSH SHA256:Base64 is not this format.', devicePort: 'Port', deviceUser: 'Username', deviceId: 'Device ID',
-      configGuide: 'Device configuration guidance', guide1: 'Maintain profiles in the DSH @local/dsh-ssh-trace plugin config. Each device needs a unique id, label, host, port, username and hostKeySha256.', guide2: 'Store passwords or keys in DSH credentials and reference names via passwordRef / privateKeyRef / passphraseRef. Do not put secrets in profiles, commands or this panel.', guide3: 'hostKeySha256 is a 64-digit hex SHA-256. Verify against an isolated fixture or an independently trusted host key; this panel never connects to devices.', guide4: 'Keep the same id when renaming a device. Existing records keep label snapshots. Duplicate ids are rejected. This settings UI is read-only.',
-      aiSettings: 'AI analysis status', provider: 'Provider', model: 'Model', budget: 'Per-task call budget', callsUsed: 'calls used', maxPerTask: 'per-task cap', tokensKnown: 'Reported usage', inputTokens: 'input tokens', outputTokens: 'output tokens', aiRouteReason: 'Unavailable reason', aiScopeNote: 'Enabled per root task and inherited by attributable subagents; device history shares the current task switch. Off by default. Only new settled calls after enabling are eligible, at most once each.', aiPrivacyNote: 'Only necessary redacted fields are sent: command, rule basis, status, exit code and bounded result summary. No credentials or full output; no tools attached.', aiCostNote: 'Cost hint: at most {n} output tokens and {ms} ms per call. This is not a total spending cap. Real billing is determined by the model provider.',
-      shown: 'Showing', of: '/', recordsUnit: 'records', recordedFooter: 'Host-provided events only; unobserved or unassignable operations remain gaps', unconfiguredFooter: 'no SSH device configured · observed calls only', addedBanner: 'new', seeAdded: 'See new',
-      phaseRequested: 'requested', phaseDispatched: 'dispatched', phaseAccepted: 'accepted', phaseCompleted: 'completed', phaseFailed: 'failed', phaseUnknown: 'unknown', phaseTimeout: 'timeout', phaseCancelled: 'cancelled', phaseUndispatched: 'undispatched', noOutput: 'no output',
+      title: 'SSH Trace', guide: 'Review managed SSH calls, attention-worthy signs and optional AI interpretation', scope: 'Scope', search: 'Search commands, paths or sources',
+      searchLabel: 'Search records', ai: 'AI analysis', aiOff: 'Local rules only · turning on uses the current model quota', aiSim: 'Simulated for new settled records · no real paid model call',
+      aiOn: 'New settled redacted records only · current session model, extra tokens', aiUnavailable: 'AI analysis unavailable', allDevices: 'All devices', unconfirmed: 'Target unconfirmed', loading: 'Loading SSH Trace…',
+      loadingMore: 'Loading more…', loadMore: 'Load more', retry: 'Retry', empty: 'No matching records', readFailed: 'History could not be read.',
+      refreshError: 'Refresh failed; showing the last successful snapshot.', requestFailed: 'SSH Trace request failed', loadMoreFailed: 'Could not load more. Try again.', noMore: 'End of list',
+      newRecords: 'new records', seeNewFocus: 'See new focus', exitDelta: 'Exit new focus', markRead: 'Mark read', markReadDone: 'View position saved', markReadFailed: 'Could not save view position.',
+      viewingDelta: 'Showing newly attention-worthy items since your last view',
+      targetPending: 'Target unconfirmed', shown: 'Showing', of: '/', recordsUnit: 'records',
+      recordedFooter: 'Host-provided events only; unobserved or unassignable operations remain gaps', unconfiguredFooter: 'no SSH device configured · observed calls only',
+      omitted: 'omitted by retention', clearDone: 'Cleared {n} SSH Trace rows',
     }
     const dictionaries = { zh, en }
     function fill(s, vars) { return String(s).replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? '')) }
@@ -61,115 +41,8 @@ window.__ModuleLoader__.load({
 .ssh-tr-root button,.ssh-tr-root select{cursor:pointer;font-family:inherit}
 .ssh-tr-root button:disabled{cursor:default;opacity:.55}
 .ssh-tr-root :is(button,select,input):focus-visible{outline:2px solid var(--tr-blue);outline-offset:1px}
-.ssh-tr-tools{flex:none;padding:12px 14px 0;background:var(--tr-paper)}
-.ssh-tr-top{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
-.ssh-tr-brand{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;line-height:1.4}
-.ssh-tr-root .ssh-tr-scope{font-family:inherit;font-size:13px;line-height:1.4;color:var(--tr-ink);background:var(--tr-faint);padding:5px 7px;border-radius:6px;border:0;max-width:100%;min-height:28px}
-.ssh-tr-strip{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px;color:var(--tr-hint);margin:7px 0 10px;min-height:22px}
-.ssh-tr-strip .date{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
-.ssh-tr-strip select{font-family:inherit;font-size:12px;line-height:1.4;color:var(--tr-hint);background:var(--tr-faint);border-radius:6px;padding:3px 6px;border:0;max-width:100%}
-.ssh-tr-strip .pending{border:0;background:transparent;color:var(--tr-amber);font-family:inherit;font-size:12px;line-height:1.4;padding:2px 4px;border-radius:5px}
-.ssh-tr-strip .pending[aria-pressed=true]{background:var(--tr-faint);font-weight:600;outline:1px solid var(--tr-amber)}
-.ssh-tr-searchrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.ssh-tr-find{display:flex;align-items:center;gap:8px;flex:1 1 130px;min-width:0;background:var(--tr-faint);padding:5px 9px;border-radius:7px;color:var(--tr-hint)}
-.ssh-tr-find input{width:100%;border:0;background:transparent;color:var(--tr-ink);font-family:inherit;font-size:13px;line-height:1.5;min-width:0;padding:2px;outline-offset:2px}
-.ssh-tr-find input::placeholder{color:var(--tr-hint);opacity:1}
-.ssh-tr-ai{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--tr-ink);font-size:12px;min-height:32px;padding:0 2px;white-space:nowrap}
-.ssh-tr-track{pointer-events:none;display:inline-flex;align-items:center;width:32px;height:18px;border-radius:12px;background:var(--tr-hint);padding:3px;transition:background .15s ease;opacity:.62}
-.ssh-tr-knob{display:block;width:12px;height:12px;border-radius:50%;background:var(--tr-paper);transition:transform .15s ease}
-.ssh-tr-ai[aria-checked=true] .ssh-tr-track{background:var(--tr-blue);opacity:1}
-.ssh-tr-ai[aria-checked=true] .ssh-tr-knob{transform:translateX(14px)}
-.ssh-tr-ai[aria-disabled=true]{color:var(--tr-hint)}
-.ssh-tr-hint{font-size:12px;line-height:1.5;padding:5px 0 2px;color:var(--tr-hint);overflow-wrap:anywhere}
-.ssh-tr-hint.ai-on{color:var(--tr-blue)}
-.ssh-tr-filters{display:flex;justify-content:space-between;align-items:stretch;gap:3px;padding-top:2px}
-.ssh-tr-tab{appearance:none;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--tr-hint);font-size:12px;font-weight:500;padding:9px 3px;min-height:36px;white-space:nowrap;flex:0 1 auto;min-width:0}
-.ssh-tr-tab[aria-pressed=true]{border-bottom-color:var(--tr-blue);color:var(--tr-blue);font-weight:600}
-.ssh-tr-tab small{font-size:12px;font-variant-numeric:tabular-nums;margin-left:4px;font-weight:inherit}
-.ssh-tr-tab:hover{color:var(--tr-ink)}
-.ssh-tr-notice{margin:0;padding:7px 10px;border-top:1px solid var(--tr-thin);border-bottom:1px solid var(--tr-thin);background:var(--tr-faint);font-size:12px;color:var(--tr-ink);display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;flex:none}
-.ssh-tr-notice .em{color:var(--tr-blue);font-weight:600}
-.ssh-tr-notice button{border:0;background:transparent;color:var(--tr-blue);font-family:inherit;font-size:12px;line-height:1.5;padding:1px 2px;text-decoration:underline;text-underline-offset:2px}
-.ssh-tr-notice .secondary{color:var(--tr-hint);margin-left:auto}
-.ssh-tr-settings{flex:none;max-height:56%;overflow:auto;margin:0;padding:10px 14px 12px;border-top:1px solid var(--tr-thin);border-bottom:1px solid var(--tr-thin);background:var(--tr-faint);font-size:12px;color:var(--tr-hint);display:flex;flex-direction:column;gap:7px}
-.ssh-tr-settings h3{margin:0;font-size:13px;color:var(--tr-ink);font-weight:600;display:flex;align-items:center;justify-content:space-between}
-.ssh-tr-settings h4{margin:4px 0 0;font-size:12px;color:var(--tr-ink);font-weight:600}
-.ssh-tr-settings p{margin:0;overflow-wrap:anywhere}
-.ssh-tr-settings code{font-family:ui-monospace,Consolas,monospace;font-size:11px;overflow-wrap:anywhere}
-.ssh-tr-kv{display:grid;grid-template-columns:minmax(90px,auto) minmax(0,1fr);gap:2px 10px;margin:0;font-size:12px}
-.ssh-tr-kv dt{color:var(--tr-hint)}
-.ssh-tr-kv dd{margin:0;overflow-wrap:anywhere;color:var(--tr-ink)}
-.ssh-tr-close{border:0;background:transparent;color:var(--tr-hint);font-family:inherit;font-size:12px;padding:2px 4px;border-radius:4px}
-.ssh-tr-close:hover{color:var(--tr-ink);background:var(--tr-paper)}
-.ssh-tr-device-card{border:1px solid var(--tr-thin);border-radius:7px;padding:7px 8px;background:var(--tr-paper);display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
-.ssh-tr-device-card strong{color:var(--tr-ink);font-weight:600}
-.ssh-tr-btn{border:1px solid var(--tr-thin);background:var(--tr-paper);color:var(--tr-ink);border-radius:6px;padding:4px 9px;font-family:inherit;font-size:12px;line-height:1.45;min-height:26px}
-.ssh-tr-btn:hover{filter:brightness(.97)}
-.ssh-tr-btn.danger{color:var(--tr-red);border-color:var(--tr-red)}
-.ssh-tr-btn.link{border:0;background:transparent;color:var(--tr-blue);padding:1px 2px;min-height:0;text-decoration:underline;text-underline-offset:2px}
-.ssh-tr-row-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.ssh-tr-confirm{border:1px solid var(--tr-red);border-radius:7px;padding:8px;display:flex;flex-direction:column;gap:6px;background:var(--tr-paper);color:var(--tr-ink)}
-.ssh-tr-settings details{border-top:1px solid var(--tr-thin);padding-top:6px}
-.ssh-tr-settings summary{cursor:pointer;color:var(--tr-ink);font-weight:600;padding:2px 0}
-.ssh-tr-settings details p{padding-top:4px}
-.ssh-tr-msg{color:var(--tr-ink);font-size:12px}
-.ssh-tr-msg.err{color:var(--tr-red)}
-.ssh-tr-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;background:var(--tr-paper)}
-.ssh-tr-entry{border-top:1px solid var(--tr-thin);position:relative}
-.ssh-tr-entry:first-child{border-top:0}
-.ssh-tr-entry[data-kind=del]:before,.ssh-tr-entry[data-kind=bad]:before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;background:var(--tr-red);border-radius:2px;z-index:1}
-.ssh-tr-line{display:block;width:100%;text-align:left;border:0;background:transparent;color:inherit;padding:var(--pad,10px) 14px;font:inherit}
-.ssh-tr-line:hover,.ssh-tr-line[aria-expanded=true],.ssh-tr-entry[data-open=true]>.ssh-tr-line{background:var(--tr-faint)}
-.ssh-tr-entry[data-open=true]{background:var(--tr-faint)}
-.ssh-tr-meta{display:flex;align-items:center;flex-wrap:wrap;gap:3px 7px;font-size:12px;line-height:1.45;color:var(--tr-hint);font-variant-numeric:tabular-nums;min-width:0}
-.ssh-tr-time{white-space:nowrap}
-.ssh-tr-meta b{font-weight:600;color:var(--tr-hint)}
-.ssh-tr-meta b.live{color:var(--tr-blue)}
-.ssh-tr-meta b.mod{color:var(--tr-amber)}
-.ssh-tr-meta b.bad{color:var(--tr-red)}
-.ssh-tr-meta .ai-chip{color:var(--tr-blue);font-weight:600;white-space:nowrap}
-.ssh-tr-meta .agent{color:var(--tr-hint);overflow-wrap:anywhere}
-.ssh-tr-meta em{margin-left:auto;font-style:normal;white-space:nowrap;color:var(--tr-hint);padding-left:4px}
-.ssh-tr-chev{display:inline-block;min-width:12px;text-align:center;color:var(--tr-hint);font-size:12px;line-height:1}
-.ssh-tr-command{display:block;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font:var(--cmd,13px)/1.55 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;color:var(--tr-ink);margin-top:3px;user-select:text}
-.ssh-tr-info{padding:0 14px 12px;background:var(--tr-faint);font-size:13px;overflow-wrap:anywhere}
-.ssh-tr-info-row{display:grid;grid-template-columns:64px minmax(0,1fr);gap:6px;padding:2px 0;line-height:1.55}
-.ssh-tr-info-row>span:first-child{color:var(--tr-hint);font-size:12px}
-.ssh-tr-info-row>span:last-child{color:var(--tr-ink);white-space:pre-wrap;user-select:text}
-.ssh-tr-info-note{font-size:12px;color:var(--tr-hint);margin-top:4px}
-.ssh-tr-info-actions{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:7px;align-items:center}
-.ssh-tr-link{appearance:none;border:0;background:transparent;padding:1px 0;color:var(--tr-blue);font-family:inherit;font-size:12px;line-height:1.45;text-decoration:underline;text-underline-offset:2px}
-.ssh-tr-link:disabled{color:var(--tr-hint);text-decoration:none}
-.ssh-tr-copy-msg{font-size:12px;color:var(--tr-hint)}
-.ssh-tr-ai-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px 7px;color:var(--tr-blue);border-top:1px solid var(--tr-thin);padding-top:8px;margin:8px 0 4px;font-weight:600;font-size:13px}
-.ssh-tr-ai-head .badge{font-weight:600}
-.ssh-tr-ai-head .muted{font-weight:400;color:var(--tr-hint);font-size:12px}
-.ssh-tr-ai-note{font-size:12px;color:var(--tr-hint);margin-top:4px;overflow-wrap:anywhere}
-.ssh-tr-ai-footer{font-size:11px;color:var(--tr-hint);margin-top:5px;overflow-wrap:anywhere}
-.ssh-tr-ai-message{font-size:12px;color:var(--tr-hint);padding:2px 0 1px}
-.ssh-tr-tech{margin-top:7px;border-top:1px solid var(--tr-thin);padding-top:5px;font-size:12px}
-.ssh-tr-tech summary{cursor:pointer;color:var(--tr-hint);font-weight:500}
-.ssh-tr-tech-grid{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:2px 9px;margin:6px 0 0}
-.ssh-tr-tech-grid dt{color:var(--tr-hint)}
-.ssh-tr-tech-grid dd{margin:0;color:var(--tr-ink);overflow-wrap:anywhere;white-space:pre-wrap;user-select:text}
-.ssh-tr-tech pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:11.5px/1.5 ui-monospace,Consolas,monospace;max-height:180px;overflow:auto;color:var(--tr-ink)}
-.ssh-tr-empty{text-align:center;padding:32px 14px;color:var(--tr-hint);font-size:12px}
-.ssh-tr-empty strong{display:block;color:var(--tr-ink);font-size:13px;font-weight:500;margin-bottom:4px}
-.ssh-tr-empty.err strong{color:var(--tr-red)}
-.ssh-tr-more{padding:10px 14px;display:flex;justify-content:center;color:var(--tr-hint);font-size:12px}
-.ssh-tr-foot{border-top:1px solid var(--tr-thin);font-size:12px;line-height:1.5;padding:8px 14px;color:var(--tr-hint);display:flex;align-items:center;gap:4px 8px;flex:none;background:var(--tr-paper)}
-.ssh-tr-foot .text{flex:1;min-width:0;overflow-wrap:anywhere}
-.ssh-tr-foot .btn{border:0;background:transparent;padding:1px 2px;color:var(--tr-hint);font-family:inherit;font-size:12px;line-height:1.5;white-space:nowrap;text-decoration:underline;text-underline-offset:2px}
-.ssh-tr-foot .btn:hover,.ssh-tr-foot .btn[aria-expanded=true]{color:var(--tr-blue)}
-.ssh-tr-alert{font-size:12px;color:var(--tr-red);padding:4px 14px;overflow-wrap:anywhere;flex:none}
-.ssh-tr-warn{color:var(--tr-amber)}
 .ssh-tr-head-btn{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 7px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--tr-hint);cursor:pointer;font-family:inherit;font-size:11px;line-height:1.4;white-space:nowrap}
-.ssh-tr-pending{display:flex;justify-content:center;align-items:center;padding:5px 14px;background:var(--tr-faint);border-bottom:1px solid var(--tr-thin);color:var(--tr-blue);font-size:12px;flex:none}
-.ssh-tr-pending button{border:1px solid var(--tr-blue);border-radius:999px;background:var(--tr-paper);color:var(--tr-blue);font-family:inherit;font-size:12px;line-height:1.4;padding:3px 12px}
 .ssh-tr-head-btn:hover{background:var(--tr-faint);color:var(--tr-ink)}
-@container ssh-trace (max-width:355px){.ssh-tr-tools{padding:10px 8px 0}.ssh-tr-tab{padding-left:1px;padding-right:1px;font-size:12px}.ssh-tr-tab small{margin-left:2px}.ssh-tr-line{padding-left:9px;padding-right:9px}.ssh-tr-info{padding-left:9px;padding-right:9px}.ssh-tr-meta{gap:3px 6px}.ssh-tr-foot{padding-left:9px;padding-right:9px}.ssh-tr-info-row{grid-template-columns:56px minmax(0,1fr);gap:4px}.ssh-tr-settings{padding-left:9px;padding-right:9px}}
-@media(pointer:coarse){.ssh-tr-root .ssh-tr-scope,.ssh-tr-root .ssh-tr-btn,.ssh-tr-root .ssh-tr-tab,.ssh-tr-root .ssh-tr-line{min-height:44px}.ssh-tr-root input[type=search]{font-size:16px}}
-@media(prefers-reduced-motion:reduce){.ssh-tr-root *,.ssh-tr-track,.ssh-tr-knob{transition:none!important;animation:none!important}}
 `
 
     function fmtClock(iso) { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '—' : [d.getHours(), d.getMinutes(), d.getSeconds()].map(x => String(x).padStart(2, '0')).join(':') }
@@ -274,8 +147,7 @@ window.__ModuleLoader__.load({
     function riskLabel(risk, t) { return risk === 'high' ? t('riskHigh') : risk === 'medium' ? t('riskMedium') : risk === 'low' ? t('riskLow') : t('riskUnknown') }
     function primaryGoodCoverage(v, t) { return v === 'available' ? t('covConfigured') : t('covNotConfigured') }
 
-    const P12CSS = `
-.p12-root{position:relative;--p12-blue:#2563eb}
+    const P12CSS = `.p12-root{position:relative;--p12-blue:#2563eb}
 .p12-root button:focus-visible,.p12-root select:focus-visible,.p12-root input:focus-visible,.p12-root summary:focus-visible{outline:2px solid var(--p12-blue);outline-offset:2px}
 .p12-tools{flex:none;padding:12px 12px 0;background:var(--tr-paper)}
 .p12-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -339,26 +211,28 @@ window.__ModuleLoader__.load({
 .p12-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 12px 12px;overscroll-behavior:contain;scrollbar-gutter:stable}
 .p12-entry{position:relative;margin:0 0 8px;border:1px solid var(--tr-thin);border-radius:11px;background:var(--tr-paper);box-shadow:0 1px 3px rgba(0,0,0,.045);overflow:hidden;scroll-margin-top:8px}
 .p12-entry::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#A9C8FB;pointer-events:none}
-.p12-entry[data-kind=query]::before{background:#A9C8FB}.p12-entry[data-kind=modify]::before{background:#527FE2}.p12-entry[data-kind=device]::before{background:#EDB558}.p12-entry[data-kind=delete]::before{background:#F08D98}
-.p12-purpose{display:block;margin-top:2px;font-size:11px;line-height:1.45;color:var(--tr-hint);overflow-wrap:anywhere}
+.p12-entry[data-kind=query]::before{background:#A9C8FB}
+.p12-entry[data-kind=modify]::before{background:#527FE2}
+.p12-entry[data-kind=device]::before{background:#EDB558}
+.p12-entry[data-kind=delete]::before{background:#F08D98}
 .p12-entry[data-open=true]{background:var(--tr-faint);border-color:color-mix(in srgb,var(--p12-blue) 35%,var(--tr-thin))}
 .p12-line{display:flex;flex-direction:column;gap:5px;width:100%;border:0;background:transparent;color:var(--tr-ink);text-align:left;padding:10px 11px 11px 13px;cursor:pointer}
 .p12-line:hover{background:color-mix(in srgb,var(--tr-faint) 55%,transparent)}
 .p12-meta{display:flex;align-items:center;gap:6px;min-width:0;width:100%;overflow:hidden;line-height:1.45;font-size:12px}
 .p12-time{font-variant-numeric:tabular-nums;color:var(--tr-hint);font-size:11.5px;white-space:nowrap;flex:none;letter-spacing:-.1px}
 .p12-cat{font-weight:550;white-space:nowrap;display:inline-flex;align-items:center;gap:2px;flex:none}
-.p12-cat.cat-delete{color:#B4273B;font-weight:700}.p12-cat.cat-modify{color:#255CC5;font-weight:700}.p12-cat.cat-device{color:#95530A}.p12-cat.cat-query{color:#526984;font-weight:500}
-.p12-state{white-space:nowrap;flex:none;color:var(--tr-hint);font-weight:500}.p12-state.ok{color:#23864A}.p12-state.fail{color:#C93745}.p12-state.unknown{color:#B56A00}.p12-state.neutral{color:var(--tr-hint)}
+.p12-state{white-space:nowrap;flex:none;color:var(--tr-hint);font-weight:500}
+.p12-state.ok{color:#23864A}
+.p12-state.fail{color:#C93745}
+.p12-state.unknown{color:#B56A00}
+.p12-state.neutral{color:var(--tr-hint)}
 .p12-unread{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2563EB;flex:none}
 .p12-state.bad{color:var(--tr-red)}
 .p12-state.live{color:var(--p12-blue)}
-.p12-state.mod{color:var(--tr-amber)}
 .p12-origin{color:var(--tr-hint);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
-.p12-ai-chip{color:var(--p12-blue);background:color-mix(in srgb,var(--p12-blue) 10%,var(--tr-paper));border-radius:999px;padding:0 5px;font-size:10.5px;white-space:nowrap;flex:none}
 .p12-spacer{flex:1;min-width:2px}
 .p12-duration{color:var(--tr-hint);font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums;flex:none}
 .p12-chev{font-size:12px;color:var(--tr-hint);width:10px;text-align:center;flex:none}
-.p12-command{display:block;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font:12.5px/1.6 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;color:var(--tr-ink);max-width:100%;user-select:text}
 .p12-detail{min-width:0;border-top:1px solid var(--tr-thin);padding:9px 10px 11px 12px;background:var(--tr-paper)}
 .p12-detail-grid{display:grid;grid-template-columns:minmax(0,47fr) minmax(0,53fr);gap:7px;align-items:stretch;min-width:0}
 .p12-detail-grid.receipt-only{grid-template-columns:minmax(0,1fr)}
@@ -380,10 +254,6 @@ window.__ModuleLoader__.load({
 .p12-ai-top{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
 .p12-ai-name{font-size:11.5px;font-weight:650;color:var(--p12-blue);letter-spacing:.15px}
 .p12-risk{font-size:10.5px;line-height:1.3;border-radius:5px;padding:2px 5px;white-space:nowrap;font-weight:550}
-.p12-risk.risk-medium{color:var(--tr-amber);background:color-mix(in srgb,var(--tr-amber) 14%,var(--tr-paper))}
-.p12-risk.risk-high{color:var(--tr-red);background:color-mix(in srgb,var(--tr-red) 12%,var(--tr-paper))}
-.p12-risk.risk-low{color:var(--p12-blue);background:color-mix(in srgb,var(--p12-blue) 11%,var(--tr-paper))}
-.p12-risk.risk-unknown{color:var(--tr-hint);background:var(--tr-faint)}
 .p12-ai-purpose{font-size:12.5px;font-weight:650;line-height:1.5;color:var(--tr-ink);overflow-wrap:anywhere}
 .p12-ai-rationale{font-size:11.5px;line-height:1.55;color:var(--tr-ink);overflow-wrap:anywhere}
 .p12-ai-effect{margin-top:1px;padding-top:5px;border-top:1px solid color-mix(in srgb,var(--p12-blue) 20%,var(--tr-thin));font-size:11.5px;line-height:1.5;color:var(--p12-blue);overflow-wrap:anywhere}
@@ -401,8 +271,21 @@ window.__ModuleLoader__.load({
 .p12-tech pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:11.5px/1.55 ui-monospace,Consolas,monospace;max-height:180px;overflow:auto;color:var(--tr-ink)}
 .p12-live-note{font-size:10.5px;line-height:1.55;color:var(--tr-hint);margin-top:6px;overflow-wrap:anywhere}
 .p12-empty{text-align:center;padding:30px 12px;color:var(--tr-hint);font-size:12px;line-height:1.7}
-.p13-op-content{display:flex;gap:7px;align-items:baseline;min-width:0;flex:1}.p13-op-action{flex:none;color:var(--tr-blue);font-size:12px}.p13-op-preview{color:var(--tr-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.p13-op-row .p12-meta{flex:none}.p13-op-row .p12-line{flex-wrap:wrap;align-items:center}.p13-step-command{margin:0 0 8px;padding:7px 9px;border:1px solid var(--tr-thin);border-radius:7px;background:var(--tr-faint);color:var(--tr-ink);font:12px/1.55 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.p12-tech[open] .p13-step-command,.p12-tech pre{display:block;-webkit-line-clamp:unset;overflow:visible}.p13-types{display:flex;gap:4px;flex-wrap:wrap;margin:5px 0}.p13-type{font:inherit;font-size:11px;border:1px solid var(--tr-thin);border-radius:6px;padding:2px 7px;background:transparent;color:var(--tr-hint)}.p13-type[aria-pressed=true]{color:var(--tr-blue);border-color:var(--tr-blue);background:var(--tr-faint)}
-.p13-hosts{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;align-items:center}.p13-host,.p13-follow{font:inherit;font-size:11px;line-height:1.35;border:1px solid var(--tr-thin);border-radius:99px;background:transparent;color:var(--tr-ink);padding:3px 8px;cursor:pointer;max-width:100%;overflow-wrap:anywhere}.p13-host[aria-pressed=true],.p13-follow[aria-pressed=true]{background:var(--tr-faint);border-color:var(--tr-blue,var(--tr-thin));color:var(--tr-blue,var(--tr-ink))}.p13-host.more{color:var(--tr-hint)}.p13-follow{margin-left:auto}.p13-turns{display:grid;gap:5px;margin:7px 0 3px}.p13-turn{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between;text-align:left;width:100%;font:inherit;color:var(--tr-ink);background:var(--tr-faint);border:1px solid var(--tr-thin);border-radius:8px;padding:6px 8px;cursor:pointer}.p13-turn-main{display:flex;flex-wrap:wrap;gap:3px 8px;font-size:11px}.p13-turn-main strong{font-weight:600}.p13-turn-main span,.p13-turn-stat{font-size:11px;color:var(--tr-hint)}
+.p13-op-content{display:flex;gap:7px;align-items:baseline;min-width:0;flex:1}
+.p13-op-action{flex:none;color:var(--tr-blue);font-size:12px}
+.p13-op-preview{color:var(--tr-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.p13-op-row .p12-meta{flex:none}
+.p13-op-row .p12-line{flex-wrap:wrap;align-items:center}
+.p13-step-command{margin:0 0 8px;padding:7px 9px;border:1px solid var(--tr-thin);border-radius:7px;background:var(--tr-faint);color:var(--tr-ink);font:12px/1.55 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.p12-tech[open] .p13-step-command,.p12-tech pre{display:block;-webkit-line-clamp:unset;overflow:visible}
+.p13-types{display:flex;gap:4px;flex-wrap:wrap;flex:none;padding:5px 12px 0;background:var(--tr-paper)}
+.p13-type{font:inherit;font-size:11px;border:1px solid var(--tr-thin);border-radius:6px;padding:2px 7px;background:transparent;color:var(--tr-hint)}
+.p13-type[aria-pressed=true]{color:var(--tr-blue);border-color:var(--tr-blue);background:var(--tr-faint)}
+.p13-hosts{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;align-items:center}
+.p13-host,.p13-follow{font:inherit;font-size:11px;line-height:1.35;border:1px solid var(--tr-thin);border-radius:99px;background:transparent;color:var(--tr-ink);padding:3px 8px;cursor:pointer;max-width:100%;overflow-wrap:anywhere}
+.p13-host[aria-pressed=true],.p13-follow[aria-pressed=true]{background:var(--tr-faint);border-color:var(--tr-blue,var(--tr-thin));color:var(--tr-blue,var(--tr-ink))}
+.p13-host.more{color:var(--tr-hint)}
+.p13-follow{margin-left:auto}
 .p12-empty strong{display:block;color:var(--tr-ink);font-size:13px;font-weight:550;margin-bottom:3px}
 .p12-more-row{display:flex;justify-content:center;align-items:center;padding:8px 0 3px;color:var(--tr-hint);font-size:12px}
 .p12-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--tr-thin);border-radius:7px;background:var(--tr-paper);color:var(--tr-ink);font-size:12px;line-height:1.45;padding:5px 9px;min-height:29px}
@@ -463,72 +346,72 @@ window.__ModuleLoader__.load({
 .p12-kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 9px;margin:5px 0;font-size:11.5px;line-height:1.65}
 .p12-kv dt{color:var(--tr-hint);white-space:nowrap}
 .p12-kv dd{margin:0;min-width:0;overflow-wrap:anywhere;user-select:text}
-.p12-device{padding:7px 8px;border:1px solid var(--tr-thin);border-radius:8px;margin:5px 0;background:var(--tr-faint);font-size:11.5px;line-height:1.65;overflow-wrap:anywhere}
-.p12-device strong{display:block;color:var(--tr-ink);font-size:12px}
-.p12-guide{font-size:11.5px;line-height:1.65;color:var(--tr-hint);margin-top:6px}
-.p12-guide summary{cursor:pointer;color:var(--p12-blue)}
 .p12-foot{flex:none;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 8px;border-top:1px solid var(--tr-thin);padding:7px 12px 8px;font-size:11px;line-height:1.55;color:var(--tr-hint);background:var(--tr-paper)}
 .p12-foot.warn{color:var(--tr-amber)}
 .p12-foot-text{flex:1;min-width:150px;overflow-wrap:anywhere}
 .p12-gap{font-weight:500}
 .p12-foot-btn{flex:none;border:0;background:transparent;padding:1px 2px;color:var(--p12-blue);font-size:11px;line-height:1.6;border-radius:4px}
 .p12-foot-btn:hover{background:var(--tr-faint)}
-@container ssh-trace (max-width:439px){
-  .p12-tools{padding:10px 9px 0}
-  .p12-record-head{padding:10px 9px 7px}
-  .p12-scroll{padding:0 9px 10px}
-  .p12-export-menu,.p12-notice,.p12-alert{margin-left:9px;margin-right:9px}
-  .p12-detail-grid{grid-template-columns:minmax(0,1fr)}
-  .p12-detail{padding:9px 10px 10px 11px}
-  .p12-origin{display:none}
-  .p12-card{padding:6px 3px 5px;border-radius:9px}
-  .p12-card-label{font-size:11px;gap:2px}
-  .p12-card strong{font-size:21px}
-  .p12-picker{padding:9px}
-  .p12-side{padding:7px 7px}
-  .p12-side strong{font-size:11.5px}
-  .p12-foot{padding-left:9px;padding-right:9px}
+@container ssh-trace (max-width:439px){.p12-tools{padding:10px 9px 0}
+.p12-record-head{padding:10px 9px 7px}
+.p12-scroll{padding:0 9px 10px}
+.p12-export-menu,.p12-notice,.p12-alert{margin-left:9px;margin-right:9px}
+.p12-detail-grid{grid-template-columns:minmax(0,1fr)}
+.p12-detail{padding:9px 10px 10px 11px}
+.p12-origin{display:none}
+.p12-card{padding:6px 3px 5px;border-radius:9px}
+.p12-card-label{font-size:11px;gap:2px}
+.p12-card strong{font-size:21px}
+.p12-picker{padding:9px}
+.p12-side{padding:7px 7px}
+.p12-side strong{font-size:11.5px}
+.p12-foot{padding-left:9px;padding-right:9px}
 }
-@container ssh-trace (max-width:339px){
-  .p12-searchrow{gap:5px}
-  .p12-ai-label{font-size:11px}
-  .p12-card-icon{display:none}
-  .p12-card-label{font-size:10.5px}
-  .p12-ai-chip{display:none}
-  .p12-command{font-size:12px}
-  .p12-meta{gap:4px}
-  .p12-side{padding:6px 5px;gap:2px}
-  .p12-side strong{font-size:11px}
-  .p12-days,.p12-hours{gap:3px}
-  .p12-day{height:30px;font-size:11.5px}
-  .p12-hour{height:28px;font-size:11.5px}
+@container ssh-trace (max-width:339px){.p12-searchrow{gap:5px}
+.p12-ai-label{font-size:11px}
+.p12-card-icon{display:none}
+.p12-card-label{font-size:10.5px}
+.p12-meta{gap:4px}
+.p12-side{padding:6px 5px;gap:2px}
+.p12-side strong{font-size:11px}
+.p12-days,.p12-hours{gap:3px}
+.p12-day{height:30px;font-size:11.5px}
+.p12-hour{height:28px;font-size:11.5px}
 }
-@container ssh-trace (min-width:530px){
-  .p12-tools{padding:16px 20px 0}
-  .p12-brand{font-size:17px}
-  .p12-record-head{padding:15px 20px 10px}
-  .p12-scroll{padding:0 20px 16px}
-  .p12-export-menu,.p12-notice,.p12-alert,.p12-pending{margin-left:20px;margin-right:20px}
-  .p12-cards{gap:9px;margin-top:11px}
-  .p12-card{padding:10px 8px 9px;border-radius:12px}
-  .p12-card-label{font-size:13px;gap:4px}
-  .p12-card strong{font-size:24px}
-  .p12-line{padding:12px 14px 13px 16px}
-  .p12-command{font-size:13.5px}
-  .p12-detail{padding:12px 14px 14px 16px}
-  .p12-receipt,.p12-ai-card{padding:11px 12px}
-  .p12-foot{padding-left:20px;padding-right:20px}
+@container ssh-trace (min-width:530px){.p12-tools{padding:16px 20px 0}
+.p12-brand{font-size:17px}
+.p12-record-head{padding:15px 20px 10px}
+.p12-scroll{padding:0 20px 16px}
+.p12-export-menu,.p12-notice,.p12-alert,.p12-pending{margin-left:20px;margin-right:20px}
+.p12-cards{gap:9px;margin-top:11px}
+.p12-card{padding:10px 8px 9px;border-radius:12px}
+.p12-card-label{font-size:13px;gap:4px}
+.p12-card strong{font-size:24px}
+.p12-line{padding:12px 14px 13px 16px}
+.p12-detail{padding:12px 14px 14px 16px}
+.p12-receipt,.p12-ai-card{padding:11px 12px}
+.p12-foot{padding-left:20px;padding-right:20px}
 }
-@container ssh-trace (max-height:620px){
-  .p12-tools{padding-top:8px}
-  .p12-cards{margin-top:6px}
-  .p12-card{padding-top:4px;padding-bottom:4px}
-  .p12-card strong{font-size:19px}
-  .p12-record-head{padding-top:7px;padding-bottom:5px}
+@container ssh-trace (max-height:620px){.p12-tools{padding-top:8px}
+.p12-cards{margin-top:6px}
+.p12-card{padding-top:4px;padding-bottom:4px}
+.p12-card strong{font-size:19px}
+.p12-record-head{padding-top:7px;padding-bottom:5px}
 }
-@media(pointer:coarse){.p12-root .p12-btn,.p12-root .p12-range,.p12-root .p12-more,.p12-root .p12-link,.p12-root .p12-day,.p12-root .p12-hour,.p12-root .p12-nav,.p12-root .p12-side{min-height:44px}}
-@media(prefers-color-scheme:dark){.p12-root{--p12-blue:#60a5fa}.p12-entry[data-kind=query]::before{background:#7FA9EE}.p12-entry[data-kind=modify]::before{background:#6F9EFF}.p12-entry[data-kind=device]::before{background:#F0B85E}.p12-entry[data-kind=delete]::before{background:#F28B96}.p12-cat.cat-query{color:#A7BDD7}.p12-cat.cat-modify{color:#82AEFF}.p12-cat.cat-device{color:#F0B85E}.p12-cat.cat-delete{color:#FF93A0}.p12-state.ok{color:#62D997}.p12-state.fail{color:#FF8793}.p12-state.unknown{color:#FFC56E}.p12-unread{background:#70A8FF}}
-@media(prefers-reduced-motion:reduce){.p12-root *,.p12-track,.p12-knob,.p12-hq-track span{transition:none!important;animation:none!important}}
+@media(pointer:coarse){.p12-root .p12-btn,.p12-root .p12-range,.p12-root .p12-more,.p12-root .p12-link,.p12-root .p12-day,.p12-root .p12-hour,.p12-root .p12-nav,.p12-root .p12-side{min-height:44px}
+}
+@media(prefers-color-scheme:dark){.p12-root{--p12-blue:#60a5fa}
+.p12-entry[data-kind=query]::before{background:#7FA9EE}
+.p12-entry[data-kind=modify]::before{background:#6F9EFF}
+.p12-entry[data-kind=device]::before{background:#F0B85E}
+.p12-entry[data-kind=delete]::before{background:#F28B96}
+.p12-state.ok{color:#62D997}
+.p12-state.fail{color:#FF8793}
+.p12-state.unknown{color:#FFC56E}
+.p12-unread{background:#70A8FF}
+}
+@media(prefers-reduced-motion:reduce){.p12-root *,.p12-track,.p12-knob,.p12-hq-track span{transition:none!important;animation:none!important}
+}
 `
 
     const P121CSS = `
@@ -578,8 +461,8 @@ window.__ModuleLoader__.load({
     function createComponents(React, connection, tr, openSession) {
       const h = React.createElement
       const safeCall = async (method, payload, signal) => { const r = await connection.rpc.call(CHANNEL, method, payload, signal); if (!r?.ok) throw new Error(r?.error?.message || tr('requestFailed')); return r.value }
-      const CAT = { all: '全部', focus: '重点', delete: '删除', modify: '修改', failure: '失败' }
-      const FILE_CAT = { all: '全部', focus: '重点', delete: '删除', modify: '修改', failure: '失败' }
+      const CAT = { all: '全部', focus: '重点', delete: '删除', modify: '修改', system: '系统', failure: '失败' }
+      const FILE_CAT = { all: '全部', focus: '重点', delete: '删除', modify: '修改', system: '系统', failure: '失败' }
       const pad2 = n => String(n).padStart(2, '0')
       const dayStart = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x.getTime() }
       const addDays = (ms, n) => { const x = new Date(ms); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() + n); return x.getTime() }
@@ -634,7 +517,7 @@ window.__ModuleLoader__.load({
         const executed = ownDone ? r.ai : reuseRound ? { status: 'done', risk: 'unknown', purpose: roundOnlySummary, rationale: '本轮仅此一个操作，沿用唯一组头摘要；不重复生成或展示两份。', knownEffect: '仅依据已回填摘要；实际结果以执行回执为准。', provider: 'turn-summary', recordRevision: r.revision, generatedAt: null } : r.ai
         const done = ownDone || reuseRound
         const primaryRisk = done ? executed.risk : null
-        const openSource = () => { setNavMsg(''); if (!openSession || !r.sourceSessionId) { setNavMsg('来源会话不可用'); return } try { const m = openSession(r.sourceSessionId); if (m && typeof m.then === 'function') m.catch(() => setNavMsg('打开来源失败')) } catch { setNavMsg('打开来源失败') } }
+        const openSource = () => { setNavMsg(''); if (!r.sourceSessionId) { setNavMsg('来源会话不可用'); return } try { const m = openSession?.(r.sourceSessionId); if (!m) { setNavMsg('来源会话不可用'); return } if (typeof m.then === 'function') m.catch(() => setNavMsg('打开来源失败')) } catch { setNavMsg('打开来源失败') } }
         const copyCall = async () => { try { await copyPlainFn(String(r.callId || '')); setCopyIdMsg('调用标识已复制'); setTimeout(() => setCopyIdMsg(''), 1600) } catch { setCopyIdMsg('复制失败') } }
         const copyRecord = async () => { await onAction('copy-one', r) }
         const receipt = h('div', { className: 'p12-receipt' },
@@ -647,7 +530,7 @@ window.__ModuleLoader__.load({
           r.internalUnknown ? h('div', { className: 'p12-receipt-note' }, '内部未知：上述影响仅是文本线索，实际设备效果未确认。') : null,
           isCancelUnknown(r) ? h('div', { className: 'p12-receipt-note' }, '执行后取消：本地回执不等于远端已停止或未产生变化。') : null,
           h('div', { className: 'p12-inline-actions' },
-            h('button', { type: 'button', className: 'p12-link', disabled: r.sourceAvailable === false || !openSession, title: r.sourceAvailable === false ? '来源会话已不可用' : '仅导航，不重放', onClick: openSource }, '打开来源会话'),
+            h('button', { type: 'button', className: 'p12-link', disabled: r.sourceAvailable === false, title: r.sourceAvailable === false ? '来源会话已不可用' : '仅导航，不重放', onClick: openSource }, '打开来源会话'),
             h('button', { type: 'button', className: 'p12-link', onClick: copyCall }, '复制调用标识'),
             h('button', { type: 'button', className: 'p12-link strong', onClick: copyRecord }, '复制这条记录'),
             copyIdMsg ? h('span', { className: 'p12-msg', role: 'status' }, copyIdMsg) : null, navMsg ? h('span', { className: 'p12-msg bad', role: 'status' }, navMsg) : null))
@@ -734,7 +617,7 @@ window.__ModuleLoader__.load({
             h('dt', null, '子代理 / PTC'), h('dd', null, '尽力观察本地存活代理与可见 PTC 事件；继承、嵌套或真实委派未覆盖处不保证完整'), h('dt', null, '外部 SSH'), h('dd', null, '仅启发式识别；后台进程、二次跳转和不透明脚本内部影响未知'),
             h('dt', null, '存储'), h('dd', null, `${cov.storageOpened ? '已打开' : '不可用'}${deg.active ? ` · 降级中 · 待补写 ${deg.pendingWrites ?? 0}${deg.lostWrites ? ` · 丢失 ${deg.lostWrites}` : ''}${deg.halted ? ' · 已暂停写入' : ''}` : ' · 当前正常'}`),
             h('dt', null, '监听缺口'), h('dd', null, cov.observerGaps?.length ? cov.observerGaps.join('、') : '无已知监听缺口；未观察到不等于未发生')),
-          data.compatibility ? h('div', { className: 'p12-compat' }, h('h4', null, '宿主接口兼容性'), h('p', { className: 'p12-caption' }, `允许尝试加载范围：${data.compatibility.engineRange} · 宿主报告版本：${data.compatibility.hostVersion === 'unknown' ? '未由插件上下文暴露' : data.compatibility.hostVersion} · 接口状态：${data.compatibility.status === 'ok' ? '所需能力均可用' : '部分能力降级'}`), data.compatibility.gaps?.length ? h('ul', null, data.compatibility.gaps.map((g, i) => h('li', { key: g.feature + i }, `${g.feature}${g.reason ? `（${g.reason}）` : ''}：${g.impact}`))) : h('p', { className: 'p12-caption' }, '记录、查询、观察与本地规则所需接口已就绪；AI 仍需模型实际提交有效结论。')) : null,
+          data.compatibility ? h('div', { className: 'p12-compat' }, h('h4', null, '宿主接口兼容性'), h('p', { className: 'p12-caption', 'data-ssh-version': data.compatibility.pluginVersion || 'unknown' }, '当前运行的 SSH Trace · ' + (data.compatibility.pluginVersion || '版本未报告')), h('p', { className: 'p12-caption' }, `允许尝试加载范围：${data.compatibility.engineRange} · 宿主报告版本：${data.compatibility.hostVersion === 'unknown' ? '未由插件上下文暴露' : data.compatibility.hostVersion} · 接口状态：${data.compatibility.status === 'ok' ? '所需能力均可用' : '部分能力降级'}`), data.compatibility.gaps?.length ? h('ul', null, data.compatibility.gaps.map((g, i) => h('li', { key: g.feature + i }, `${g.feature}${g.reason ? `（${g.reason}）` : ''}：${g.impact}`))) : h('p', { className: 'p12-caption' }, '记录、查询、观察与本地规则所需接口已就绪；AI 仍需模型实际提交有效结论。')) : null,
           h('h4', null, '观察到的主机'), h('p', { className: 'p12-caption' }, '目标仅用于当前会话内筛选和说明，来源可能是宿主执行标识或可见命令参数；不维护设备、连接配置或凭据。'),
           h('h4', null, '当前会话 AI 摘要'), h('dl', { className: 'p12-kv' },
             h('dt', null, '摘要通道'), h('dd', null, ai?.manualAvailable ? '当前会话模型按需准备证据并写回；不另配提供方或 API Key' : '本地记录与统计可用'),
@@ -766,6 +649,7 @@ window.__ModuleLoader__.load({
               h('p', { className: 'p12-caption' }, h('span', { className: 'p121-inline-dot', 'aria-hidden': true }), '小蓝点只表示当前查看范围内的未读记录或新增重点，沿用已有读位置，与操作类型色条无关。标为已读只去掉圆点，色条保持不变。'),
               h('details', null, h('summary', null, '怎么查某个文件的操作历史？'), h('p', null, '在当前会话选择主机和时间，搜索文件名。先看「全部」，再查修改和删除，留意移动、改名和覆盖。需要跨会话时明确要求查询已授权工作区旧事。')),
               h('details', null, h('summary', null, '怎么只导出最近 30 天的删除记录？'), h('p', null, '选「近 30 天」和「删除」，核对命中数，再点 ··· 复制或导出 TXT、CSV、JSON。批量包含未加载页。')),
+              h('details', null, h('summary', null, '顶部卡片和下方操作类型有什么区别？'), h('p', null, '顶部卡片按影响与结果筛选，各类可重叠（重点包含删除、修改、系统、设备、传输及失败记录）。下方「全部类型／查询／新建／修改／删除／系统」按每一步的主分类单选；系统类包括权限、服务与所有权变更，只表示命令迹象，是否生效仍需独立证据。')),
               h('details', null, h('summary', null, '结果未知、疑似删除分别是什么意思？'), h('p', null, '前者表示没有完整结果，后者来自命令迹象。展开看回执与依据，不能据此认定文件已消失，也不要自动重跑。')),
               h('details', null, h('summary', null, 'AI 能查什么？'), h('p', null, '按授权检索已保存的脱敏历史。顶部开关只控制 AI 摘要与可选单步解读；开启后由当前会话模型依据冻结语义证据判断用途、任务关系、影响范围和风险，并提交结构化结论；服务端核对事实后才生成受控短句（简洁中文）。没有模型回填时只显示本地规则；可能额外消耗模型 token。关闭后不触发模型。没有真实回填时显示本地规则或仅保留轮次标题。')),
               h('details', null, h('summary', null, '历史能保存多久？'), h('p', null, '默认 90 天，可选 30、90 或 180 天。外部调用仅尽力识别，命令记录不能恢复文件内容。')),
@@ -829,9 +713,10 @@ window.__ModuleLoader__.load({
           const poll = async () => {
             if (cancelled || gen !== generationRef.current || document.visibilityState === 'hidden') return
             clearTimeout(timer); timer = null; try { ctrl?.abort() } catch {}; ctrl = new AbortController()
-            try { const cur = dataRef.current; const knownRevisions = cur ? Object.fromEntries(cur.items.map(r => [r.operationId || r.traceId, Number(r.revision) || 0])) : null; const knownAiRevisions = cur ? Object.fromEntries(cur.items.map(r => [r.operationId || r.traceId, Number(r.aiCacheRevision) || 0])) : null; const payload = cur ? { ...baseQuery, refreshIds: true, knownIds: knownIds(), pendingIds: [...pendingHeadRef.current.keys()], knownRevisions, knownAiRevisions, limit: 100 } : { ...baseQuery, limit: 100 }; const snap = await safeCall('getSnapshot', payload, ctrl.signal); if (cancelled || gen !== generationRef.current) return; if (aliveRef.current) { setError(''); setLoading(false) }; if (cur) applyRefresh(snap); else commit({ ...snap, items: snap.items || [] }, snap.asOfRevision ?? snap.revision ?? 0) }
-            catch (e) { if (cancelled || gen !== generationRef.current) return; if (e?.name !== 'AbortError' && aliveRef.current) { setLoading(false); setError(dataRef.current ? tr('refreshError') : `${tr('readFailed')} ${e?.message || ''}`.trim()) } }
-            finally { if (!cancelled && gen === generationRef.current) arm(1000) }
+            const activeRequest = ctrl
+            try { const cur = dataRef.current; const knownRevisions = cur ? Object.fromEntries(cur.items.map(r => [r.operationId || r.traceId, Number(r.revision) || 0])) : null; const knownAiRevisions = cur ? Object.fromEntries(cur.items.map(r => [r.operationId || r.traceId, Number(r.aiCacheRevision) || 0])) : null; const payload = cur ? { ...baseQuery, refreshIds: true, knownIds: knownIds(), pendingIds: [...pendingHeadRef.current.keys()], knownRevisions, knownAiRevisions, limit: 100 } : { ...baseQuery, limit: 100 }; const snap = await safeCall('getSnapshot', payload, activeRequest.signal); if (activeRequest !== ctrl || cancelled || gen !== generationRef.current) return; if (aliveRef.current) { setError(''); setLoading(false) }; if (cur) applyRefresh(snap); else commit({ ...snap, items: snap.items || [] }, snap.asOfRevision ?? snap.revision ?? 0) }
+            catch (e) { if (activeRequest !== ctrl || cancelled || gen !== generationRef.current) return; if (e?.name !== 'AbortError' && aliveRef.current) { setLoading(false); setError(dataRef.current ? tr('refreshError') : `${tr('readFailed')} 正在自动重试，请检查插件是否已启用。`.trim()) } }
+            finally { if (activeRequest === ctrl && !cancelled && gen === generationRef.current) arm(1000) }
           }
           const onVisible = () => { if (!cancelled && gen === generationRef.current && document.visibilityState === 'visible') { clearTimeout(timer); void poll() } }
           document.addEventListener('visibilitychange', onVisible); void poll()
@@ -1012,7 +897,7 @@ window.__ModuleLoader__.load({
             h('div', { className: joinClass('p12-hint', aiOn ? 'ai-on' : ''), role: 'status' }, aiHint),
             helpHint ? h('div', { className: 'p121-first', role: 'status' }, h('span', null, '第一次使用？点『？』查看色条和操作说明。'), h('span', { className: 'acts' }, h('button', { type: 'button', onClick: () => { setHelpHint(false); setHelpOpen(true) } }, '查看说明'), h('button', { type: 'button', onClick: () => setHelpHint(false) }, '知道了'))) : null,
             h('div', { className: 'p12-cards', role: 'group', 'aria-label': '按影响与结果筛选，各类可重叠' }, [['all','全部','▤'],['focus','重点','☆'],['delete','删除','♲'],['modify','修改','✎'],['failure','失败','⊗']].map(([key, label, icon]) => h('button', { key, type: 'button', className: 'p12-card', 'data-filter': key, 'aria-pressed': effectiveFilter === key, onClick: () => { setFilter(key); setDeltaMode(false); setUnconfirmedOnly(false) } }, h('span', { className: 'p12-card-label' }, h('span', { className: 'p12-card-icon', 'aria-hidden': true }, icon), label), h('strong', null, counts ? counts[key] : '…'))))),
-            h('div', { className: 'p13-types', role: 'group', 'aria-label': '按操作类型筛选' }, [['all','全部类型'],['query','查询'],['create','新建'],['modify','修改'],['delete','删除']].map(([key,label]) => h('button', { key, type: 'button', className: 'p13-type', 'aria-pressed': effectiveFilter === key, onClick: () => { setFilter(key); setDeltaMode(false); setUnconfirmedOnly(false) } }, label))),
+            h('div', { className: 'p13-types', role: 'group', 'aria-label': '按操作类型筛选' }, [['all','全部类型'],['query','查询'],['create','新建'],['modify','修改'],['delete','删除'],['system','系统']].map(([key,label]) => h('button', { key, type: 'button', className: 'p13-type', 'aria-pressed': effectiveFilter === key, onClick: () => { setFilter(key); setDeltaMode(false); setUnconfirmedOnly(false) } }, label))),
             h('div', { className: 'p12-record-head' }, h('div', { className: 'p12-record-title' }, h('strong', null, '操作记录'), h('span', { className: 'p12-count' }, `${data ? data.total : '…'} 条`), h('button', { type: 'button', className: 'p12-more', 'aria-label': '复制或导出当前筛选结果', 'aria-haspopup': 'true', 'aria-expanded': exportOpen, 'aria-controls': 'ssh-p12-export-menu', disabled: Boolean(draft) || exportBusy, title: draft ? '编辑时间范围时不可导出，请先应用或取消' : '复制或导出当前筛选结果', onClick: () => setExportOpen(v => !v) }, exportBusy ? '…' : '···')), h('div', { className: 'p12-ranges', role: 'group', 'aria-label': '时间范围' }, [['today', '今天'], ['7d', '近 7 天'], ['30d', '近 30 天'], ['custom', '自选']].map(([mode, label]) => h('button', { key: mode, type: 'button', className: 'p12-range', 'aria-pressed': mode === 'custom' ? Boolean(draft) || applied.mode === 'custom' : !draft && applied.mode === mode, onClick: () => { if (mode === 'custom') { if (!draft) openDraft() } else pickQuick(mode) } }, label)))),
           exportOpen ? h('div', { className: 'p12-export-menu', id: 'ssh-p12-export-menu', role: 'region', 'aria-label': '复制与导出' },
             h('div', { className: 'p12-export-scope' }, exportTitle, h('span', null, '按已确认筛选固定结果，不含未合并新增')),
@@ -1044,7 +929,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale'],
+      inject: ['slots', 'locale', 'sidebarRightTabs'],
       apply(ctx) {
         const diagnose = (feature, reason) => { try { console.warn('[ssh-trace] optional host capability unavailable: ' + feature + ': ' + reason) } catch {} }
         if (typeof ctx.slots?.inject !== 'function' || typeof ctx.slots?.register !== 'function' || typeof ctx.locale?.register !== 'function') {
@@ -1052,25 +937,52 @@ window.__ModuleLoader__.load({
         }
         ctx.effect(() => ctx.locale.register(NS, dictionaries), 'ssh-trace: locale')
         const tr = ctx.locale.bind(NS)
-        const connection = ctx.get?.('connection') ?? ctx.connection
-        if (!connection || typeof connection.rpc?.call !== 'function') {
-          diagnose('rpc', 'connection.rpc.call is missing; local host records remain available but this panel cannot query them')
-          function ConnectionUnavailable() { return h('div', { className: 'p12-root', role: 'status' }, h('strong', null, tr('title')), h('p', null, '侧栏连接接口暂不可用；本地已保存记录不受影响。请查看宿主诊断或插件日志。')) }
-          try { ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({ name: 'sidebar.right.pane.tab', key: ID, locale: NS }, ConnectionUnavailable)) } catch (error) { diagnose('main-panel', String(error?.message || error)) }
+        // The package dependency orders factories. Cordis service injection gates activation.
+        const tabs = ctx.sidebarRightTabs
+        if (typeof tabs?.register !== 'function') {
+          diagnose('main-panel', 'sidebarRightTabs.register is unavailable')
           return
         }
-        const tabs = ctx.get?.('sidebarRightTabs') ?? ctx.sidebarRightTabs
-        if (!tabs || typeof tabs.register !== 'function') { diagnose('main-panel', 'sidebarRightTabs.register is missing; right sidebar tab cannot be registered'); return }
-        const sidebarRight = ctx.get?.('sidebarRight') ?? ctx.sidebarRight
-        const workspace = ctx.get?.('uiWorkspace') ?? null
-        const openSession = typeof workspace?.openSession === 'function' ? (sid) => workspace.openSession(sid) : null
+        // RPC may arrive after the guide. Never lose both entry points while it reconnects.
+        const connection = { rpc: { async call(...args) {
+          const current = ctx.get('connection')
+          if (typeof current?.rpc?.call !== 'function') throw new Error('侧栏连接暂不可用，请稍后重试。已保存的记录不受影响。')
+          return current.rpc.call(...args)
+        } } }
+        // Resolve at click time: uiWorkspace may mount after this plugin applies.
+        const openSession = sid => {
+          const workspace = ctx.get('uiWorkspace')
+          return typeof workspace?.openSession === 'function' ? workspace.openSession(sid) : null
+        }
         const Panel = createComponents(React, connection, tr, openSession)
-        const openTab = typeof sidebarRight?.openTab === 'function' ? () => { try { sidebarRight.openTab(KIND) } catch (error) { diagnose('header-shortcut', String(error?.message || error)) } } : null
-        function HeaderButton() { return h('button', { type: 'button', className: 'ssh-tr-head-btn', title: tr('guide'), 'aria-label': tr('title'), onClick: openTab }, h(TraceIcon, { size: 15 }), h('span', null, 'SSH Trace')) }
-        let tabsRegistered = false
-        try { ctx.effect(() => tabs.register({ id: ID, kind: KIND, priority: 'extension', title: () => tr('title'), guide: [{ id: 'ssh-trace', order: 60, title: () => tr('title'), description: () => tr('guide'), icon: TraceIcon }] }), 'ssh-trace: sidebar tab type'); tabsRegistered = true } catch (error) { diagnose('sidebar-tab-type', String(error?.message || error)) }
-        ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({ name: 'sidebar.right.pane.tab', key: ID, locale: NS }, Panel))
-        if (tabsRegistered && openTab) { try { ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({ name: 'conversation.session.header.utilities', id: 'ssh-trace', order: 60, locale: NS }, HeaderButton)) } catch (error) { diagnose('header-shortcut', String(error?.message || error)) } } else if (!openTab) diagnose('header-shortcut', 'sidebarRight.openTab is missing; entry hidden, main panel stays available')
+        ctx.effect(() => tabs.register({
+          id: ID, kind: KIND, priority: 'extension', title: () => tr('title'),
+          guide: [{ id: KIND, order: 60, title: () => tr('title'), description: () => tr('guide'), icon: TraceIcon }],
+        }), 'ssh-trace: sidebar tab type')
+        ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () =>
+          ctx.slots.register({ name: 'sidebar.right.pane.tab', key: ID, locale: NS }, Panel)
+        ), 'ssh-trace: panel')
+
+        // The header can mount before the panel and before its stylesheet exists.
+        function registerHeader(scope, sidebar) {
+          if (typeof sidebar?.openTab !== 'function') return
+          function HeaderButton() {
+            return h('button', {
+              type: 'button', className: 'ssh-tr-head-btn', title: tr('guide'), 'aria-label': tr('title'),
+              style: { display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 6px', border: 0,
+                background: 'transparent', color: 'inherit', font: 'inherit', fontSize: 12, whiteSpace: 'nowrap', cursor: 'pointer' },
+              onClick: () => sidebar.openTab(KIND),
+            }, h(TraceIcon, { size: 15 }), h('span', null, tr('title')))
+          }
+          scope.effect(() => ctx.slots.inject('conversation.session.header.utilities', () =>
+            ctx.slots.register({ name: 'conversation.session.header.utilities', id: KIND, order: 60, locale: NS }, HeaderButton)
+          ), 'ssh-trace: header shortcut')
+        }
+        if ('inject' in ctx && typeof ctx.inject === 'function') {
+          ctx.inject(['sidebarRight'], scope => registerHeader(scope, scope.sidebarRight))
+        } else {
+          registerHeader(ctx, ctx.get('sidebarRight'))
+        }
       },
     }
   },

@@ -158,6 +158,8 @@ test('P1.2 ssh_trace_search readonly workspace authorization, old trusted sessio
   for(const tid of [foreign.traceId,forged.traceId,'tr_does_not_exist']){const z=await searchHistory(service,exec,ctx,{traceId:tid});assert.equal(z.total,0);assert.equal(z.items.length,0)}
   const task=await searchHistory(service,exec,ctx,{scope:'task',query:'install'}); assert.equal(task.total,1); assert.equal(task.items[0].traceId,a.traceId)
   assert.equal((await searchHistory(service,exec,ctx,{scope:'workspace',deviceId:'demo',category:'delete'})).total,0)
+  assert.equal((await searchHistory(service,exec,ctx,{scope:'workspace',category:'system'})).total,1)
+  assert.equal((await searchHistory(service,exec,ctx,{scope:'workspace',category:'query'})).total,0)
   assert.equal((await searchHistory(service,exec,ctx,{scope:'workspace',start:'2026-12-11T08:00:00+08:00',end:'2026-12-12T08:00:00+08:00',query:'camera.yaml'})).total,1)
   await assert.rejects(()=>searchHistory(service,exec,ctx,{query:'x',cursor:'!!!'}),e=>e.code==='history-bad-cursor')
   const noWs={agent:{session:{id:'none',header:{}}}}; await assert.rejects(()=>searchHistory(service,noWs,ctx,{}),e=>e.code==='history-no-workspace')
