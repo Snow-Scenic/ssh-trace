@@ -2,7 +2,7 @@
 
 SSH Trace 为 DeepSeek Harness Desktop 与 Claude Desktop 本地 Code 会话提供本地 SSH 调用观察、规则说明和可选 AI 解读。插件被动读取宿主提供的工具事件，把一次 SSH 调用拆成可见步骤，展示脱敏命令、操作类型、重点与失败线索，并支持筛选、搜索、复制和导出。它不提供 SSH 执行器，不连接主机，也不重放命令。
 
-当前版本 **0.2.0**，当前为预览版。DeepSeek Harness 兼容范围 `>=0.3.0-rc.1 <1.0.0-0`，已在 `0.3.0-rc.3` 验证；Claude Desktop 本地 Code 版使用 Claude Code 2.1.354 通过官方组件测试。
+当前版本 **0.2.0**，当前为预览版。DeepSeek Harness 兼容范围 `>=0.3.0-rc.1 <1.0.0-0`，已在 `0.3.0-rc.3` 验证；Claude Desktop 本地 Code 版已在 Claude Code 2.1.354 与 2.1.355 上通过官方组件测试。
 
 ## 界面预览
 
@@ -113,7 +113,7 @@ Claude 适配范围是本地 Code 会话中通过 Bash 或 PowerShell 发起的�
 
 | 客户端 | 范围 | 验证情况 |
 |---|---|---|
-| Claude Desktop 本地 Code | Claude Code 2.1.354，Bash、PowerShell 直接 SSH 调用 | 最终预览包通过官方 `plugin validate` 与 `plugin test` **30/30**；组件测试使用工具替身与模拟模型回复 |
+| Claude Desktop 本地 Code | Claude Code 2.1.354、2.1.355，Bash、PowerShell 直接 SSH 调用 | 最终预览包通过官方 `plugin validate` 与 `plugin test` **30/30**；组件测试使用工具替身与模拟模型回复 |
 | DeepSeek Harness Desktop | `>=0.3.0-rc.1 <1.0.0-0`，推荐 `0.3.0-rc.3` | 在真实 Web 宿主的无窗口隔离环境中验证安装、面板挂载、RPC、窄屏暗色、存储与重启；兼容性报告为 `ok` |
 
 自动化回归覆盖观察与拆分、命令模型、分类审计、脱敏、固定词表校验、本地历史分页与清理、批量复核边界、打包白名单和界面文案。测试使用合成事件、隔离存储与模型回复替身，不连接远程主机，也不产生付费模型调用。
