@@ -337,11 +337,12 @@ test('DSH package copies an explicit audited allowlist and rejects ignored extra
   const dsh = readZip(fs.readFileSync(path.join(out, `ssh-trace-dsh-${version}.zip`)))
   const names = [...dsh.keys()]
   for (const rel of extras) assert.equal(names.some(n => n.endsWith('/' + rel) || n === 'ssh-trace/' + rel), false, rel)
-  assert.ok(names.every(n => !/\.(?:tmp|log)$|docs\/(?!images\/(?:01-before|02-after|03-ai-off|04-ai-on)\.png$)/.test(n)))
+  assert.ok(names.every(n => !/\.(?:tmp|log)$|docs\/(?!images\/(?:01-before|02-after|03-ai-off|04-ai-on|05-claude-ai-off|06-claude-ai-on)\.png$)/.test(n)))
   assert.ok(names.every(n => !n.includes('node_modules') && !n.startsWith('ssh-trace/dist/') && !n.startsWith('ssh-trace/.git/')))
   assert.deepEqual(names.filter(n => n.startsWith('ssh-trace/docs/')).sort(), [
     'ssh-trace/docs/images/01-before.png', 'ssh-trace/docs/images/02-after.png',
     'ssh-trace/docs/images/03-ai-off.png', 'ssh-trace/docs/images/04-ai-on.png',
+    'ssh-trace/docs/images/05-claude-ai-off.png', 'ssh-trace/docs/images/06-claude-ai-on.png',
   ])
   for (const zipName of fs.readdirSync(out).filter(n => n.endsWith('.zip'))) {
     const files = readZip(fs.readFileSync(path.join(out, zipName)))

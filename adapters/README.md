@@ -90,7 +90,7 @@ codex plugin list -m ssh-trace-preview --json
 - `codex/` 是本地插件市场根目录，含 `.agents/plugins/marketplace.json` 和 `plugins/ssh-trace/.codex-plugin/plugin.json`（官方清单位置，顶层 `interface`/`hooks`/`skills`）。根 `plugin.json` 保留旧版 `extensions.com.openai` 声明，两者同步生成。仅供支持本地命令钩子的 Codex 环境手动测试。启用前先审阅信任设置。云端编排不支持这种本地命令钩子。
 - `claude/ssh-trace/` 是 Claude Code 插件根目录，含 `.claude-plugin/plugin.json`。宿主默认发现 `hooks/hooks.json`，不要在 manifest 再次声明。支持命令钩子 args 数组的版本可直接启动 Node。可以在独立测试环境用 `claude plugin validate <插件根目录>` 校验。
 - `node --test tests/adapters.test.mjs` 在临时目录构建，向打包脚本发送合成 JSON，核对固定提示、失败事件、无关命令、超长输入、子代理归因与正文保护；并检查 Claude 钩子代码不导入 Node 内建模块（宿主 mod 沙箱限制）。不会启动 Codex 或 Claude Code，也不执行输入中的命令。
-- 普通 `npm test` 不再写入 `docs/` 下的截图或 JSON；需要留存浏览器证据时设置 `SSH_TRACE_EVIDENCE_DIR=<目录>`。README 四张正式配图只在 `SSH_TRACE_GENERATE_README=1` 时由专门的生成用例更新。
+- 普通 `npm test` 不再写入 `docs/` 下的截图或 JSON；需要留存浏览器证据时设置 `SSH_TRACE_EVIDENCE_DIR=<目录>`。README 的 DeepSeek Harness 配图（`02-after`、`03-ai-off`、`04-ai-on`）只在 `SSH_TRACE_GENERATE_README=1` 时由专门用例更新；Claude 布局预览使用合成数据和固定词表文案单独生成，六张图片均受普通测试的哈希校验保护。
 - `node --test tests/entry.test.mjs` 检查 DSH 入口依赖。将 `DSH_INSTALL_DIR` 指向已安装的 `@deepseek-ai/dsh` 包目录，可额外加载其相邻的 Cordis 实现，使用内存服务检验延迟注册、卸载及恢复。Chrome 用例另行挂载真实插件组件，以测试替身提供入口容器。
 
 ## 在哪里查看离线记录

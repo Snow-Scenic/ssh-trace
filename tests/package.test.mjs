@@ -77,6 +77,7 @@ test('Package script emits four ZIPs, checksums and preview dirs that match sour
   assert.ok(dsh.has('ssh-trace/tests/acceptance.test.mjs'))
   assert.ok(dsh.has('ssh-trace/tests/claude-history.test.mjs'))
   assert.ok(dsh.has('ssh-trace/docs/images/01-before.png'))
+  assert.ok(dsh.has('ssh-trace/docs/images/06-claude-ai-on.png'))
   assert.equal([...dsh.keys()].filter(name => name.includes('node_modules') || name.startsWith('ssh-trace/.git/') || /ssh-trace\/docs\/(?!images\/)/.test(name)).length, 0)
   const again = spawnSync(process.execPath, ['adapters/package.mjs', tmp], { encoding: 'utf8', timeout: 60000 })
   assert.notEqual(again.status, 0)

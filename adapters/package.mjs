@@ -125,6 +125,7 @@ const DSH_ALLOWLIST = [
   'tests/readme-production.mjs', 'tests/regression.test.mjs', 'tests/report.test.mjs',
   'tests/review-regressions.test.mjs', 'tests/service.test.mjs', 'tests/turns.test.mjs',
   'docs/images/01-before.png', 'docs/images/02-after.png', 'docs/images/03-ai-off.png', 'docs/images/04-ai-on.png',
+  'docs/images/05-claude-ai-off.png', 'docs/images/06-claude-ai-on.png',
 ]
 function dshEntries() {
   const entries = DSH_ALLOWLIST.map(rel => {
